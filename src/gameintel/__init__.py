@@ -1,7 +1,7 @@
 """GameIntel package.
 
-Phase 0 creates the package boundary only. Domain models, adapters,
-pipelines, and CLI entry points are specified but not implemented yet.
+GI-001A implements canonical domain models only. Adapters, pipelines,
+and CLI entry points remain deferred.
 """
 
 __version__ = "0.1.0"

@@ -1,6 +1,6 @@
 # Data sources
 
-Phase 0 records candidate sources, license notes, and unverified items. GI-001, when implemented, will use nflverse NFL play-by-play only. No live feed is authorized. No second-sport adapter is implemented in Phase 0.
+Phase 0 recorded candidate sources, license notes, and unverified items. GI-001A uses synthetic fixtures only. Later GI-001 slices will use nflverse NFL play-by-play. No live feed is authorized. No second-sport adapter is implemented.
 
 Research date for the notes below: 2026-12-31. Recheck terms before any public demo.
 

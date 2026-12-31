@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted as `canonical.v0` for GI-001. Schema changes require approval. Models are specified, not implemented, in Phase 0.
+Accepted as `canonical.v0` for GI-001. Schema changes require approval. GI-001A implements the Pydantic models.
 
 ## Context
 
@@ -14,6 +14,8 @@ Use a shared `CanonicalEvent` plus an `extension` payload. Distinguish:
 
 - `sport_id=american_football`
 - `league_id=nfl`
+
+GI-001A validates the envelope: UTC timestamps, SHA-256 `raw_record_hash`, sport-specific extensions, and rejection of league tokens used as `sport_id`. Non-NFL extensions may include generic attributes such as `desc`. American-football-specific keys remain rejected on other sports until those sports receive their own extension schemas.
 
 Unique key:
 

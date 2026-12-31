@@ -2,15 +2,15 @@
 
 GameIntel starts as a modular monolith: one Python package, local files for GI-001, and later one API plus one database. Services, brokers, and cloud infrastructure are deferred until a working system justifies them.
 
-Phase 0 creates the layout and contracts. GI-001 implementation has not started.
+Phase 0 created the layout and contracts. GI-001A implements the canonical domain models only.
 
 ## Current modules
 
 ```text
 src/gameintel/
   domain/          canonical contracts; no I/O
-  adapters/nfl/    nflverse mapping, deferred to GI-001
-  pipelines/       download, manifest, ingest, quarantine, deferred to GI-001
+  adapters/nfl/    nflverse mapping, deferred to a later GI-001 slice
+  pipelines/       download, manifest, ingest, quarantine, deferred to a later GI-001 slice
 ```
 
 `cli.py` is specified for GI-001 and is not present yet. Later modules, added only when their specs are approved: API, analytics, replay, simulation, applied ML, RAG/agents, dbt transforms, web UI, and infrastructure.
@@ -99,17 +99,26 @@ Fields:
 
 NFL / American football extension fields: `down`, `ydstogo`, `yardline_100`, `posteam`, `defteam`, `play_type_raw`, `play_deleted`, `yards_gained`, `desc`.
 
+American-football-specific keys rejected on other sports: `down`, `ydstogo`, `yardline_100`, `posteam`, `defteam`, `yards_gained`. Generic attributes such as `desc` may appear in any sport extension. Later sports should get their own extension schemas rather than a growing forbidden-key list.
+
 Contract rules:
 
-- Missing values stay null, not zero.
+- Missing values stay null, not zero. Blank clocks and blank optional identifiers normalize to null.
+- UTC fields must be timezone-aware. Offset-aware values are stored as UTC. Naive timestamps are rejected.
+- Integer and boolean canonical fields reject type coercion. Adapters convert source flags before model construction.
+- Scores and sequence are nonnegative. NFL `down` is 1-4 or null. NFL `yardline_100` is 0-100 or null. `yards_gained` may be negative.
+- `raw_record_hash` and manifest `sha256` are 64-character SHA-256 hex digests.
+- `sport_id` and `league_id` are distinct. Known league tokens such as `nfl` are rejected as `sport_id`. Sport vocabulary otherwise stays open.
+- `CanonicalEvent.extension` is validated by `sport_id`. American-football events use `NflEventExtension`. Other sports keep a dictionary, may include generic attributes such as `desc`, and may not include American-football-specific keys.
 - Ingestion time is not game time.
 - Raw clock and period are preserved.
 - nflfastR model outputs such as EPA and win probability stay in raw storage.
 - A later sport can reuse the envelope with a different extension and without American-football fields.
+- `stable_id` hashes a JSON array of identity parts and returns the full SHA-256 hex digest.
 
 ## Duplicate, revision, and deletion rules for GI-001
 
-These rules are specified now and implemented in GI-001. Complex multi-snapshot revision management is deferred to a follow-up task.
+These rules are specified now. Duplicate, deletion, and revision classification are implemented in a later GI-001 slice. Complex multi-snapshot revision management is deferred to a follow-up task.
 
 - Identical duplicate: same external identity and same `raw_record_hash`. Keep the first accepted record, count the later row as an identical duplicate, and do not create a new revision.
 - Conflicting duplicate: same external identity and different payload. Quarantine the conflicting row with `conflicting_duplicate`. Do not silently overwrite the first accepted record.
@@ -122,4 +131,4 @@ GI-001 must compare derived or labeled game finals against an independently sour
 
 ## Deferred components
 
-PostgreSQL, FastAPI, dbt, replay workers, simulation, LLM tools, CLI implementation, and deployment remain out of scope until setup is reviewed and GI-001 is approved.
+Downloading, adapters, ingestion orchestration, PostgreSQL, FastAPI, dbt, replay workers, simulation, LLM tools, CLI implementation, and deployment remain out of scope for GI-001A.

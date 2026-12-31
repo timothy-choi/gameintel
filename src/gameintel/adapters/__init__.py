@@ -1,1 +1,1 @@
-"""Source adapters. Implementation starts in GI-001."""
+"""Source adapters. Mapping code is deferred to a later GI-001 slice."""

@@ -4,12 +4,15 @@ GameIntel is a modular monolith for multi-sport historical analytics. The bluepr
 
 ## Current scope
 
-Phase 0 repository setup and documentation only, unless a later implementation step is approved:
+GI-001A is approved: canonical domain models, synthetic fixtures, and model tests.
 
-- Package layout and project configuration
-- Architecture, data-source notes, ADRs, and the GI-001 specification
+Allowed now:
 
-Do not implement the ingestion pipeline, adapters, CLI, or GI-001 tests until the setup review is approved.
+- `src/gameintel/domain/` Pydantic models and identity helpers
+- Synthetic fixtures under `tests/fixtures/`
+- Unit and contract tests for the data models
+
+Do not implement downloading, the NFL adapter, ingestion orchestration, database persistence, CLI functionality, or later GI-001 tasks until those slices are approved.
 
 Do not add Kafka, Airflow, Redis, LangGraph, cloud infrastructure, FastAPI, PostgreSQL, dbt, live feeds, or a second sport adapter unless a new spec is approved.
 

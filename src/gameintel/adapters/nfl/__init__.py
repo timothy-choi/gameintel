@@ -1,1 +1,1 @@
-"""NFL adapter package. Mapping code is deferred to GI-001."""
+"""NFL adapter package. Mapping code is deferred to a later GI-001 slice."""
