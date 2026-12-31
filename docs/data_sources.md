@@ -1,0 +1,152 @@
+# Data sources
+
+Phase 0 records candidate sources, license notes, and unverified items. GI-001, when implemented, will use nflverse NFL play-by-play only. No live feed is authorized. No second-sport adapter is implemented in Phase 0.
+
+Research date for the notes below: 2026-12-31. Recheck terms before any public demo.
+
+## NFL: nflverse play-by-play
+
+Approved first source.
+
+Official documentation:
+
+- Catalog and licensing: https://nflverse.com/data.html
+- Dictionary: https://nflverse.com/dictionary/
+- Release repository: https://github.com/nflverse/nflverse-data
+- Play-by-play release: https://github.com/nflverse/nflverse-data/releases/tag/pbp
+- Schedules release: https://github.com/nflverse/nflverse-data/releases/tag/schedules
+- R loader: https://nflreadr.nflverse.com/reference/load_pbp.html
+- Python loader: https://nflreadpy.nflverse.com/
+- License text: https://raw.githubusercontent.com/nflverse/nflverse-data/main/LICENSE.md
+- CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+- nflfastR: https://nflfastr.com/
+
+Planned download URLs for GI-001:
+
+- Play-by-play: `https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_{season}.parquet`
+- Schedules, used as independent final-score labels: `https://github.com/nflverse/nflverse-data/releases/download/schedules/games.parquet`
+
+Coverage notes from nflverse:
+
+- Play-by-play is published for 1999+
+- Seasons before 2001 are unsupported and have known bugs
+- Dictionary: one row per play, keyed by `game_id` + `play_id`, 2001 onwards
+- Files include regular season and postseason
+
+### License and attribution
+
+Verified nflverse statements:
+
+- Most nflverse-data releases, except FTN data as of October 2026, are licensed CC BY 4.0
+- FTN charting is CC BY-SA 4.0 and is out of scope for GI-001
+- nflverse says CC BY 4.0 permits commercial and non-commercial use with attribution to nflverse and, if applicable, the upstream provider
+- nflverse provides no warranty
+
+Attribution to use when GI-001 lands:
+
+> Play-by-play data from nflverse (https://github.com/nflverse/nflverse-data), built with nflfastR, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). GameIntel transformed the source files into a canonical event model. nflverse does not endorse this project.
+
+If schedules are used, also credit Lee Sharpe / nfldata, because the schedules release says it is maintained there.
+
+CC BY 4.0, when sharing licensed or adapted material, requires creator attribution, a license notice, a warranty disclaimer, a link to the material if practicable, and an indication of modifications.
+
+### Local sample plan
+
+- Season: 2024, completed, modern schema, `order_sequence` documented as available from 2011
+- Files stay in gitignored `data/raw/`
+- Automated tests will use synthetic fixtures only
+- Do not use 1999-2000, FTN, or in-progress 2026 as the historical baseline
+- Final-score reconciliation must use schedules or another independent result source, not the play-by-play file's own score columns
+
+### Unverified nflverse items
+
+- Upstream NFL or other provider rights. The nflverse R package page says NFL data belong to their respective owners. nflverse CC BY does not by itself prove those upstream rights.
+- Public demo or portfolio display rights for play descriptions, team names, and derived stats
+- Whether the play-by-play release page marks a dataset-specific license beyond the repository CC BY 4.0 statement
+- Official dictionary prose descriptions: the fetched dictionary listed names and types; some field meanings used during design came from third-party SportsDataverse docs
+- Citation page `https://nflverse.github.io/citation.html` returned 404 when fetched; authors were confirmed on nflverse package pages
+- Issue https://github.com/nflverse/nflverse-data/issues/103 asked about commercial use and upstream rights and was closed without a visible answer in the fetched timeline
+
+Practical stance: treat nflverse play-by-play as the best currently documented candidate, download only to local storage, do not commit raw files, attribute nflverse/nflfastR, and do not claim unrestricted public redistribution until residual rights risk is accepted.
+
+A local 2024 file was downloaded during earlier exploratory work and remains gitignored. Phase 0 setup does not treat that exploratory ingest as an accepted GI-001 implementation.
+
+## Second-sport evaluation
+
+Blueprint Phase 0 wants two authorized paths. Neither adapter is implemented yet. Both StatsBomb and Retrosheet were reviewed from official pages on 2026-12-31.
+
+### StatsBomb Open Data
+
+- Repository: https://github.com/statsbomb/open-data
+- README: selected competitions, matches, events, and lineups as JSON
+- User agreement: https://raw.githubusercontent.com/statsbomb/open-data/master/LICENSE.pdf
+- Agreement last updated: 8 September 2023
+- Docs directory exists at `doc/`, but a usable event-field catalog was not fully extracted in this review
+
+Verified agreement terms:
+
+- Data are provided for analysis, research, and shared understanding of football
+- Users may not distribute, reproduce, sell, or otherwise provide the data to a third party
+- Users may not commercially exploit the data or any analysis derived from the service
+- Publication of analysis must be accredited with the StatsBomb brand logo
+- StatsBomb asks users to register name and email at https://www.statsbomb.com/resource-centre
+- StatsBomb warrants that it has the necessary rights to license receipt and use of the data
+- The service is provided as-is and may be withheld without prior warning
+
+Fit for GameIntel:
+
+- Strong event model for `sport_id=association_football`
+- Weak fit for a public portfolio repository because redistribution and commercial-exploitation limits are explicit
+- Logo attribution is required for published analysis
+- Do not download or commit StatsBomb files until the agreement is accepted for the intended demo use
+
+Unverified StatsBomb items:
+
+- Exact competition/season coverage was not inventoried from `competitions.json`
+- Whether a private local research demo with no public data display would satisfy the agreement
+- Current Media Pack logo requirements after the Hudl/StatsBomb branding change
+
+### Retrosheet
+
+- Event files: https://www.retrosheet.org/game.htm
+- CSV downloads: https://www.retrosheet.org/downloads/csvdownloads.html
+- CSV overview: https://www.retrosheet.org/downloads/csvoverview.html
+- Event-file tools and field notes: https://www.retrosheet.org/datause.html
+- Required notice: https://www.retrosheet.org/notice.txt
+
+Verified terms:
+
+- Recipients may make any desired use of the information, including selling it, giving it away, or producing a commercial product
+- One requirement: a prescribed statement must appear prominently
+- `notice.txt` asks for contact at `www.retrosheet.org`
+- Several site pages use a mailing-address variant: `20 Sunset Rd., Newark, DE 19711`
+- Retrosheet makes no accuracy guarantee
+- Site copyright notice: 1996-2026
+
+Coverage notes from Retrosheet pages:
+
+- Regular-season event files are listed through 2026
+- Event files for most seasons prior to 1969 are each missing a few games
+- Pre-parsed CSV play files are also offered
+- Game IDs described in the BEVENT notes use the form `{home}{YYYY}{MM}{DD}{G}`
+
+Fit for GameIntel:
+
+- Clearer public-use terms than StatsBomb
+- Maps to `sport_id=baseball`, `league_id=mlb` for AL/NL files, with separate handling if Negro League or other competitions are included
+- Event files are a specialized format; CSV play files may be easier for a first adapter
+- Required notice text is not fully consistent across Retrosheet pages and must be copied from the notice the project chooses to follow
+
+Unverified Retrosheet items:
+
+- Which notice variant Retrosheet currently treats as authoritative
+- Whether CSV play files or raw event files are the better first GI sample
+- Completeness of 2024 or 2025 event coverage without downloading a season
+
+### Phase 0 recommendation
+
+Keep both candidates documented. Do not implement either adapter yet. If the next milestone needs a second sport with fewer public-demo restrictions, Retrosheet is the stronger rights candidate. If soccer remains the product priority, StatsBomb needs an explicit agreement review before any download.
+
+## Local inspection log
+
+Phase 0 setup does not require a new download. Earlier exploratory inspection of a gitignored 2024 nflverse file observed 49,492 rows, 372 columns, `game_id` values such as `2024_01_ARI_BUF`, and Float64 `play_id` values. Those observations are provisional until GI-001 records a fresh manifest.

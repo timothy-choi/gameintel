@@ -1,0 +1,39 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+dist/
+build/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Local data: raw source files and derived outputs stay uncommitted
+data/raw/**
+data/curated/**
+data/quarantine/**
+data/manifests/**
+data/staging/**
+!data/raw/.gitkeep
+!data/curated/.gitkeep
+!data/quarantine/.gitkeep
+!data/manifests/.gitkeep
+!data/staging/.gitkeep
+
+# Parquet is local/generated except committed synthetic fixtures if added later
+*.parquet
+!tests/fixtures/**/*.parquet
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
