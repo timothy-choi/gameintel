@@ -1,0 +1,32 @@
+[
+  {
+    "game_id": "game_syn_001",
+    "source": "synthetic_nfl",
+    "external_game_id": "SYN_2024_01_AWY_HME",
+    "sport_id": "american_football",
+    "league_id": "nfl",
+    "season_id": "2024",
+    "home_team_source_id": "HME",
+    "away_team_source_id": "AWY",
+    "scheduled_start_utc": null,
+    "status": "final",
+    "home_score": 7,
+    "away_score": 3,
+    "source_version": "fixture.v0"
+  },
+  {
+    "game_id": "game_syn_002",
+    "source": "synthetic_nfl",
+    "external_game_id": "SYN_2024_02_CCC_DDD",
+    "sport_id": "american_football",
+    "league_id": "nfl",
+    "season_id": "2024",
+    "home_team_source_id": "DDD",
+    "away_team_source_id": "CCC",
+    "scheduled_start_utc": null,
+    "status": "final",
+    "home_score": 3,
+    "away_score": 0,
+    "source_version": "fixture.v0"
+  }
+]

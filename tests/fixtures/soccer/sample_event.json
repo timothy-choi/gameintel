@@ -1,0 +1,25 @@
+{
+  "event_id": "evt_soccer_001",
+  "source": "synthetic_soccer",
+  "external_game_id": "MATCH_1001",
+  "external_event_id": "12",
+  "revision": 1,
+  "sport_id": "association_football",
+  "league_id": "synthetic_open",
+  "sequence": 12,
+  "period": 1,
+  "clock": "12:04",
+  "event_time_utc": null,
+  "event_type": "pass",
+  "actor_id": "player_9",
+  "team_id": "HOME",
+  "score_home_after": 0,
+  "score_away_after": 0,
+  "received_at_utc": "2026-12-31T00:00:00Z",
+  "raw_record_hash": "63d5168c0603f474c5cf76403ac4131d70f3807523ecdd82cfe7a895f1ab3d02",
+  "extension": {
+    "location_x": 42.0,
+    "location_y": 18.5,
+    "under_pressure": false
+  }
+}
