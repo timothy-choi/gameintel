@@ -2,7 +2,7 @@
 
 GameIntel starts as a modular monolith: one Python package, local files for GI-001, and later one API plus one database. Services, brokers, and cloud infrastructure are deferred until a working system justifies them.
 
-Phase 0 created the layout and contracts. GI-001A implements the canonical domain models. GI-001B implements NFL adapter mapping.
+Phase 0 created the layout and contracts. GI-001A implements the canonical domain models. GI-001B implements NFL adapter mapping. GI-001C implements raw acquisition and source manifests.
 
 ## Current modules
 
@@ -10,7 +10,7 @@ Phase 0 created the layout and contracts. GI-001A implements the canonical domai
 src/gameintel/
   domain/          canonical contracts; no I/O
   adapters/nfl/    nflverse mapping onto canonical events
-  pipelines/       download, manifest, ingest, quarantine, deferred to a later GI-001 slice
+  pipelines/       download, hashing, raw snapshots, and manifests; ingest deferred
 ```
 
 `cli.py` is specified for GI-001 and is not present yet. Later modules, added only when their specs are approved: API, analytics, replay, simulation, applied ML, RAG/agents, dbt transforms, web UI, and infrastructure.
@@ -131,6 +131,10 @@ These rules are specified now. Duplicate, deletion, and revision classification 
 
 GI-001 must compare derived or labeled game finals against an independently sourced expected-result file. For the 2024 NFL sample, that label source is the nflverse schedules file maintained in Lee Sharpe's nfldata, not the play-by-play file's own score columns. Synthetic tests must use a separate expected-results fixture.
 
+## Raw acquisition
+
+GI-001C stores immutable raw snapshots under checksum directories and publishes `SourceManifest` files only after the snapshot bytes are verified. Normal acquisition may reuse a verified successful snapshot only after the cached manifest matches the requested source, dataset, and season, the recorded SHA-256 matches the snapshot bytes, and the resolved snapshot path is the expected checksum path inside the configured data root. Invalid or inconsistent cached manifests are treated as cache misses and reacquired. Explicit refresh always retrieves remote content. A failed refresh leaves the previous current manifest unchanged. Acquisition-owned temporary, snapshot, and manifest destinations are checked for data-root containment, including symlink resolution, before directories are created or files are written, replaced, or deleted. Parquet validation decodes the file contents rather than reading row counts from metadata alone. Public acquisition APIs raise `AcquisitionError` for download, validation, and local I/O failures. GI-001C assumes a single acquisition writer; distributed coordination is out of scope.
+
 ## Deferred components
 
-Downloading, ingestion orchestration, PostgreSQL, FastAPI, dbt, replay workers, simulation, LLM tools, CLI implementation, and deployment remain out of scope for GI-001B.
+Ingestion orchestration, PostgreSQL, FastAPI, dbt, replay workers, simulation, LLM tools, CLI implementation, and deployment remain out of scope for GI-001C.

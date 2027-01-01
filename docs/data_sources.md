@@ -1,6 +1,6 @@
 # Data sources
 
-Phase 0 recorded candidate sources, license notes, and unverified items. GI-001B maps nflverse-shaped rows, including synthetic fixtures. Automated tests still use synthetic data only. No live feed is authorized. No second-sport adapter is implemented.
+Phase 0 recorded candidate sources, license notes, and unverified items. GI-001C can download or register nflverse play-by-play and schedules into gitignored local storage. Automated tests still use synthetic data and mocked HTTP only. No live feed is authorized. No second-sport adapter is implemented.
 
 Research date for the notes below: 2026-12-31. Recheck terms before any public demo.
 
