@@ -163,7 +163,7 @@ Confirmed observations:
 - pbp `home_score` and `away_score` are game finals repeated on every row of a game
 - `order_sequence` is unique within a game and is not always equal to `play_id`
 
-These notes describe source schema. GI-001D can process the local files in memory. Durable curated publication is still unimplemented.
+These notes describe source schema. GI-001E can publish curated snapshots from verified local files.
 
 ## GI-001D local processing observation
 
@@ -196,3 +196,24 @@ Observed GI-001D full-season processing of those files:
 - Reconciliation status: `passed`
 
 These counts describe the local files that were processed. They do not claim that every nflverse season has been loaded or reconciled.
+
+## GI-001E local publication observation
+
+The following results were independently reproduced on 2027-01-01 by registering the same gitignored local files into an isolated temporary data directory and publishing through `ingest_nfl_snapshot`. They are observations from that run, not a coverage guarantee for other seasons or later source revisions.
+
+Observed checksums matched the GI-001D local files:
+
+- Play-by-play SHA-256: `21965d501d33380e2f20a0b3330be18317c0111eb22e0b58e06f58c8dbc628d9`
+- Schedules SHA-256: `b31c36d5f0eb1528de8b76636a9eab08e3ed22ffbf2dc11e0f8f96f87cd1eae0`
+
+Observed GI-001E full-season publication of those files:
+
+- Input rows: 49,492
+- Accepted events published: 49,492
+- Quarantine records: 0
+- Matched games: 285
+- Reconciliation status: `passed`
+- Published snapshot: `curated/nfl/season=2024/snapshots/e530f870719ba6d8c5e25d805927aadec65c829653abc9b2c9cb591c1553fa69`
+- Repeated equivalent ingestion reused the same snapshot and preserved original run provenance
+
+These counts describe the local files that were published. They do not claim that every nflverse season has been loaded, reconciled, or published.

@@ -4,17 +4,17 @@ GameIntel is a modular monolith for multi-sport historical analytics. The bluepr
 
 ## Current scope
 
-GI-001D is approved: in-memory row processing, duplicate classification, quarantine records, quality counts, and independent score reconciliation on top of the GI-001A/B/C contracts.
+GI-001E is approved: atomic curated publication, durable storage, and success checkpointing on top of the GI-001A/B/C/D contracts.
 
 Allowed now:
 
 - `src/gameintel/domain/` Pydantic models and identity helpers
 - `src/gameintel/adapters/nfl/` source mapping
-- `src/gameintel/pipelines/` download, hashing, raw snapshots, manifests, processing, quarantine records, and reconciliation
+- `src/gameintel/pipelines/` download, hashing, raw snapshots, manifests, processing, quarantine records, reconciliation, staging, and atomic publication
 - Synthetic fixtures under `tests/fixtures/`
-- Unit and contract tests for domain models, the NFL adapter, acquisition, processing, and reconciliation
+- Unit and contract tests for domain models, the NFL adapter, acquisition, processing, reconciliation, and publication
 
-Do not implement durable curated publication, success-checkpoint persistence, database persistence, CLI functionality, or later GI-001 tasks until those slices are approved.
+Do not implement database persistence, CLI functionality, or later GI-001 tasks until those slices are approved.
 
 Do not add Kafka, Airflow, Redis, LangGraph, cloud infrastructure, FastAPI, PostgreSQL, dbt, live feeds, or a second sport adapter unless a new spec is approved.
 
