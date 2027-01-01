@@ -2,7 +2,7 @@
 
 GameIntel starts as a modular monolith: one Python package, local files for GI-001, and later one API plus one database. Services, brokers, and cloud infrastructure are deferred until a working system justifies them.
 
-Phase 0 created the layout and contracts. GI-001A implements the canonical domain models. GI-001B implements NFL adapter mapping. GI-001C implements raw acquisition and source manifests. GI-001D implements in-memory processing, quarantine records, and score reconciliation.
+Phase 0 created the layout and contracts. GI-001A implements the canonical domain models. GI-001B implements NFL adapter mapping. GI-001C implements raw acquisition and source manifests. GI-001D implements in-memory processing, quarantine records, and score reconciliation. GI-001E implements staged publication, immutable season snapshots, and success checkpointing.
 
 ## Current modules
 
@@ -10,7 +10,7 @@ Phase 0 created the layout and contracts. GI-001A implements the canonical domai
 src/gameintel/
   domain/          canonical contracts; no I/O
   adapters/nfl/    nflverse mapping onto canonical events
-  pipelines/       acquisition, processing, quarantine records, and reconciliation
+  pipelines/       acquisition, processing, quarantine records, reconciliation, and publication
 ```
 
 `cli.py` is specified for GI-001 and is not present yet. Later modules, added only when their specs are approved: API, analytics, replay, simulation, applied ML, RAG/agents, dbt transforms, web UI, and infrastructure.
@@ -59,6 +59,10 @@ Layers:
 - Serving: deferred; GI-001 writes local curated files only
 
 Interrupted ingestion must not replace published curated outputs with a partial run. See [docs/adr/0005-staged-publication.md](adr/0005-staged-publication.md).
+
+## Curated publication
+
+GI-001E writes complete candidate outputs to `data/staging/<run_id>/`, validates them, then publishes an immutable directory at `data/curated/nfl/season=<season>/snapshots/<ingestion_id>/`. Readers follow `data/curated/nfl/season=<season>/CURRENT.json`. Successful atomic replacement of that pointer is the publication commit point on every path, including recovery of a complete unpublished snapshot. After that commit, diagnostic-report or cleanup failures do not turn the run into a failure. `CURRENT.json` must be a regular file in its season directory, and reuse or loading succeeds only when that pointer matches the verified output manifest and requested ingestion configuration. Input manifests must record row counts, and raw snapshot paths must be regular files rather than symlinks. Output manifests record decoded Parquet and JSONL row counts. Failed or interrupted runs leave the previous pointer and snapshot unchanged. Equivalent re-runs reuse a verified snapshot. GI-001E assumes a single ingestion writer. Atomic rename and pointer replacement provide visibility atomicity; they are not a power-loss `fsync` durability guarantee.
 
 ## Canonical schema
 
@@ -140,4 +144,4 @@ GI-001C stores immutable raw snapshots under checksum directories and publishes 
 
 ## Deferred components
 
-Durable curated publication, success-checkpoint persistence, PostgreSQL, FastAPI, dbt, replay workers, simulation, LLM tools, CLI implementation, and deployment remain out of scope for GI-001D.
+PostgreSQL, FastAPI, dbt, replay workers, simulation, LLM tools, CLI implementation, and deployment remain out of scope for GI-001E.

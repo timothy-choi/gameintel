@@ -1,4 +1,4 @@
-"""Pipelines for acquisition, processing, reconciliation, and manifests."""
+"""Pipelines for acquisition, processing, reconciliation, publication, and manifests."""
 
 from gameintel.pipelines.acquire import (
     AcquisitionResult,
@@ -8,6 +8,13 @@ from gameintel.pipelines.acquire import (
     register_local_schedules,
 )
 from gameintel.pipelines.acquire_errors import AcquisitionError
+from gameintel.pipelines.ingest import (
+    IngestionResult,
+    PublishedSnapshot,
+    ingest_nfl_snapshot,
+    load_current_nfl_snapshot,
+)
+from gameintel.pipelines.ingest_errors import IngestionError
 from gameintel.pipelines.process import (
     PlayDataset,
     ProcessingResult,
@@ -28,12 +35,17 @@ __all__ = [
     "AcquisitionResult",
     "ExpectedGameResult",
     "GameReconciliation",
+    "IngestionError",
+    "IngestionResult",
     "PlayDataset",
     "ProcessingError",
     "ProcessingResult",
+    "PublishedSnapshot",
     "ReconciliationResult",
     "acquire_nflverse_pbp",
     "acquire_nflverse_schedules",
+    "ingest_nfl_snapshot",
+    "load_current_nfl_snapshot",
     "load_expected_results",
     "load_play_dataset",
     "process_nfl_plays",
