@@ -116,7 +116,7 @@ Contract rules:
 - A later sport can reuse the envelope with a different extension and without American-football fields.
 - `stable_id` hashes a JSON array of identity parts and returns the full SHA-256 hex digest.
 - NFL `score_*_after` uses `total_home_score` and `total_away_score` even when possession is unknown. Game-final `home_score` and `away_score` are not post-play scores.
-- NFL `raw_record_hash` is SHA-256 of UTF-8 JSON with sorted keys. Known numeric columns coerce numeric strings and integral floats to integers. Null and empty strings become null. NaN and infinity stay distinct from null. Unknown extra columns are included; their numeric strings are not coerced. Column order does not affect the hash. Equivalence is promised only for semantically equivalent normalized payloads.
+- NFL `raw_record_hash` is SHA-256 of UTF-8 JSON with sorted keys. Known numeric columns parse numeric strings exactly and coerce integral floats to integers. Null and empty strings become null. NaN and infinity stay distinct from null. Supported `play_deleted` flags such as `False`, `0`, and `"0"` hash identically. Unknown extra columns keep type distinctions among integers, floats, and numeric strings. Column order does not affect the hash. Equivalence is promised only for semantically equivalent normalized payloads.
 
 ## Duplicate, revision, and deletion rules for GI-001
 

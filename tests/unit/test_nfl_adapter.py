@@ -288,3 +288,68 @@ def test_non_integral_play_id_returns_structured_error() -> None:
     mapped = _map(_parquet_row(play_id=36.5))
     assert isinstance(mapped, MappingError)
     assert mapped.reason_code == "invalid_identity"
+
+
+def test_near_integral_numeric_string_play_id_is_rejected() -> None:
+    mapped = _map(_csv_row(play_id="36.0000000000000001"))
+    assert isinstance(mapped, MappingError)
+    assert mapped.reason_code == "invalid_identity"
+
+
+def test_large_integral_numeric_string_play_id_keeps_exact_identity() -> None:
+    mapped = _map(_csv_row(play_id="9007199254740993.0"))
+    assert not isinstance(mapped, MappingError)
+    assert mapped.external_event_id == "9007199254740993"
+
+
+def test_valid_integral_play_id_strings_and_floats_still_map() -> None:
+    from_string = _map(_csv_row(play_id="36.0"))
+    from_float = _map(_parquet_row(play_id=36.0))
+    assert not isinstance(from_string, MappingError)
+    assert not isinstance(from_float, MappingError)
+    assert from_string.external_event_id == "36"
+    assert from_float.external_event_id == "36"
+
+
+def test_malformed_game_id_values_return_structured_errors() -> None:
+    nan_mapped = _map(_csv_row(game_id=math.nan))
+    bool_mapped = _map(_csv_row(game_id=True))
+    assert isinstance(nan_mapped, MappingError)
+    assert isinstance(bool_mapped, MappingError)
+    assert nan_mapped.reason_code == "invalid_identity"
+    assert bool_mapped.reason_code == "invalid_identity"
+
+
+def test_non_string_team_identities_are_rejected() -> None:
+    mapped = _map(_csv_row(posteam=True, defteam=1))
+    assert isinstance(mapped, MappingError)
+    assert mapped.reason_code == "invalid_identity"
+
+
+def test_hash_does_not_collapse_distinct_high_precision_numbers() -> None:
+    exact = raw_record_hash(_csv_row(play_id="9007199254740993.0"))
+    nearby = raw_record_hash(_csv_row(play_id="9007199254740992.0"))
+    rounded = raw_record_hash(_csv_row(play_id="36"))
+    near_integral = raw_record_hash(_csv_row(play_id="36.0000000000000001"))
+    assert exact != nearby
+    assert rounded != near_integral
+
+
+def test_unknown_numeric_fields_preserve_type_distinctions() -> None:
+    as_int = raw_record_hash(_csv_row(epa=1))
+    as_float = raw_record_hash(_csv_row(epa=1.0))
+    as_string = raw_record_hash(_csv_row(epa="1"))
+    as_decimal_string = raw_record_hash(_csv_row(epa="1.0"))
+    assert len({as_int, as_float, as_string, as_decimal_string}) == 4
+
+
+def test_supported_play_deleted_flags_hash_identically() -> None:
+    assert raw_record_hash(_csv_row(play_deleted=False)) == raw_record_hash(
+        _csv_row(play_deleted=0)
+    )
+    assert raw_record_hash(_parquet_row(play_deleted=False)) == raw_record_hash(
+        _parquet_row(play_deleted=0.0)
+    )
+    assert raw_record_hash(_csv_row(play_deleted="0")) == raw_record_hash(
+        _csv_row(play_deleted=False)
+    )

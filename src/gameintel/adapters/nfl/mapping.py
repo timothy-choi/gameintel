@@ -6,6 +6,7 @@ import math
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from gameintel.domain import CanonicalEvent, NflEventExtension, stable_id
@@ -115,6 +116,8 @@ def map_play_row(
                 "missing required source columns: " + ", ".join(missing),
             )
         game_id = _require_identity(row.get("game_id"), "game_id")
+        _require_identity(row.get("home_team"), "home_team")
+        _require_identity(row.get("away_team"), "away_team")
         play_id = _parse_play_id(row.get("play_id"))
         sequence = _parse_sequence(row, play_id)
         period = _parse_required_int(row.get("qtr"), "qtr", "invalid_numeric")
@@ -210,7 +213,7 @@ def _optional_text(value: object) -> str | None:
     if value is None:
         return None
     if not isinstance(value, str):
-        value = str(value)
+        raise _ConversionError("invalid_record", "text fields must be strings")
     return normalize_optional_identity(value)
 
 
@@ -218,7 +221,7 @@ def _optional_identity(value: object) -> str | None:
     if _is_missing(value):
         return None
     if not isinstance(value, str):
-        value = str(value)
+        raise _ConversionError("invalid_identity", "identity fields must be strings")
     return normalize_optional_identity(value)
 
 
@@ -226,7 +229,7 @@ def _require_identity(value: object, field: str) -> str:
     if _is_missing(value):
         raise _ConversionError("missing_identity", f"missing required field {field}")
     if not isinstance(value, str):
-        value = str(value)
+        raise _ConversionError("invalid_identity", f"{field} must be a string")
     try:
         return normalize_required_identity(value)
     except ValueError as exc:
@@ -304,18 +307,14 @@ def _coerce_integral_number(value: object, field: str) -> int | None:
         if not text:
             return None
         try:
-            if any(marker in text.lower() for marker in (".", "e")):
-                parsed = float(text)
-                if math.isnan(parsed) or math.isinf(parsed) or not parsed.is_integer():
-                    raise _ConversionError(
-                        "invalid_numeric", f"{field} must be an integer"
-                    )
-                return int(parsed)
-            return int(text)
-        except ValueError as exc:
+            parsed = Decimal(text)
+        except InvalidOperation as exc:
             raise _ConversionError(
                 "invalid_numeric", f"{field} must be an integer"
             ) from exc
+        if not parsed.is_finite() or parsed != parsed.to_integral_value():
+            raise _ConversionError("invalid_numeric", f"{field} must be an integer")
+        return int(parsed)
     raise _ConversionError("invalid_numeric", f"{field} must be an integer")
 
 
@@ -326,25 +325,32 @@ def _normalize_hash_value(key: str, value: object) -> Any:
         if math.isnan(value):
             return {"nan": True}
         return {"infinity": 1 if value > 0 else -1}
+    if key == "play_deleted":
+        try:
+            return _parse_optional_flag(value)
+        except _ConversionError:
+            return _preserve_unparsed_hash_value(value)
     if key in NUMERIC_COLUMNS:
         if isinstance(value, bool):
             return value
         try:
             number = _coerce_integral_number(value, key)
         except _ConversionError:
-            if isinstance(value, float):
-                return value
-            if isinstance(value, str):
-                return value.strip()
-            return value
+            return _preserve_unparsed_hash_value(value)
         return number
     if key in IDENTITY_STRING_COLUMNS and isinstance(value, str):
         return value.strip()
-    if isinstance(value, float) and value.is_integer():
-        return int(value)
     if isinstance(value, str):
         return value
-    if isinstance(value, (int, bool)) or value is None:
+    if isinstance(value, (int, float, bool)) or value is None:
+        return value
+    return str(value)
+
+
+def _preserve_unparsed_hash_value(value: object) -> Any:
+    if isinstance(value, str):
+        return value.strip()
+    if isinstance(value, (int, float, bool)) or value is None:
         return value
     return str(value)
 
