@@ -21,6 +21,7 @@ from gameintel.pipelines.paths import (
     current_manifest_path,
     pbp_filename,
     pbp_logical_dir,
+    require_writable_destination,
     resolve_data_dir,
     schedules_logical_dir,
     snapshot_manifest_path,
@@ -167,7 +168,9 @@ def _acquire_remote(
     max_retry_after_seconds: float,
 ) -> AcquisitionResult:
     expected = _normalize_expected(expected_sha256)
-    current = load_manifest(current_manifest_path(data_dir, dataset, season))
+    current_path = current_manifest_path(data_dir, dataset, season)
+    require_writable_destination(current_path, data_dir)
+    current = load_manifest(current_path, data_dir=data_dir)
     if not refresh:
         reused = _reuse_if_verified(
             current,
@@ -184,11 +187,13 @@ def _acquire_remote(
     owns_client = client is None
     http_client = client or build_client()
     temporary = temp_download_path(logical_dir, filename)
+    require_writable_destination(temporary, data_dir)
     try:
         digest, byte_size = download_with_retries(
             url,
             temporary,
             client=http_client,
+            data_dir=data_dir,
             sleeper=sleeper,
             max_retry_after_seconds=max_retry_after_seconds,
         )
@@ -209,8 +214,7 @@ def _acquire_remote(
             refresh=refresh,
         )
     finally:
-        if temporary.exists():
-            temporary.unlink()
+        _cleanup_temporary(temporary, data_dir)
         if owns_client:
             http_client.close()
 
@@ -230,11 +234,14 @@ def _register_local(
     if not local_path.is_file():
         raise AcquisitionError(f"local source file is missing: {local_path}")
     expected = _normalize_expected(expected_sha256)
-    current = load_manifest(current_manifest_path(data_dir, dataset, season))
+    current_path = current_manifest_path(data_dir, dataset, season)
+    require_writable_destination(current_path, data_dir)
+    current = load_manifest(current_path, data_dir=data_dir)
     temporary = temp_download_path(logical_dir, filename)
+    require_writable_destination(temporary, data_dir)
     try:
         try:
-            digest, byte_size = copy_and_hash(local_path, temporary)
+            digest, byte_size = copy_and_hash(local_path, temporary, data_dir=data_dir)
         except OSError as exc:
             raise AcquisitionError(
                 f"local source file is unreadable: {local_path}"
@@ -256,8 +263,7 @@ def _register_local(
             refresh=False,
         )
     finally:
-        if temporary.exists():
-            temporary.unlink()
+        _cleanup_temporary(temporary, data_dir)
 
 
 def _publish_acquired_file(
@@ -285,6 +291,8 @@ def _publish_acquired_file(
         raise AcquisitionError("published bytes changed before snapshot publication")
 
     snapshot = snapshot_path(logical_dir, digest, filename)
+    require_writable_destination(snapshot, data_dir)
+    require_writable_destination(temporary, data_dir)
     reused = False
     if _is_safe_snapshot_path(snapshot, snapshot, data_dir) and _snapshot_matches(
         snapshot, digest, byte_size, row_count
@@ -293,6 +301,7 @@ def _publish_acquired_file(
     else:
         try:
             snapshot.parent.mkdir(parents=True, exist_ok=True)
+            require_writable_destination(snapshot, data_dir)
             temporary.replace(snapshot)
         except OSError as exc:
             raise AcquisitionError("snapshot publication failed") from exc
@@ -325,10 +334,12 @@ def _publish_acquired_file(
         local_path=str(snapshot.resolve()),
     )
     try:
-        publish_manifest(
-            snapshot_manifest_path(data_dir, dataset, season, digest), manifest
-        )
-        publish_manifest(current_manifest_path(data_dir, dataset, season), manifest)
+        snapshot_manifest = snapshot_manifest_path(data_dir, dataset, season, digest)
+        current_manifest = current_manifest_path(data_dir, dataset, season)
+        require_writable_destination(snapshot_manifest, data_dir)
+        require_writable_destination(current_manifest, data_dir)
+        publish_manifest(snapshot_manifest, manifest, data_dir=data_dir)
+        publish_manifest(current_manifest, manifest, data_dir=data_dir)
     except AcquisitionError:
         raise
     except OSError as exc:
@@ -420,6 +431,15 @@ def _resolved_local_source(local_path: Path) -> str:
         raise AcquisitionError(
             f"local source file is unreadable: {local_path}"
         ) from exc
+
+
+def _cleanup_temporary(temporary: Path, data_dir: Path) -> None:
+    try:
+        require_writable_destination(temporary, data_dir)
+    except AcquisitionError:
+        return
+    if temporary.exists() or temporary.is_symlink():
+        temporary.unlink()
 
 
 def _normalize_expected(expected_sha256: str | None) -> str | None:

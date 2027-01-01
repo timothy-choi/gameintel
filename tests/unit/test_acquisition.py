@@ -789,3 +789,119 @@ def test_unreadable_local_source_raises_acquisition_error(
             retrieved_at_utc=RECEIVED,
         )
     assert not _current_manifest_path(tmp_path).exists()
+
+
+def _tree_bytes(root: Path) -> dict[str, bytes]:
+    if not root.exists():
+        return {}
+    files: dict[str, bytes] = {}
+    for item in sorted(root.rglob("*")):
+        if item.is_file() and not item.is_symlink():
+            files[str(item.relative_to(root))] = item.read_bytes()
+        elif item.is_symlink():
+            files[str(item.relative_to(root))] = f"symlink:{item.readlink()}".encode()
+    return files
+
+
+def _prepare_outside(tmp_path: Path, name: str) -> tuple[Path, dict[str, bytes]]:
+    outside = tmp_path / name
+    outside.mkdir()
+    (outside / "sentinel.txt").write_text("keep-outside")
+    return outside, _tree_bytes(outside)
+
+
+def test_snapshot_directory_symlink_cannot_write_outside_data_root(
+    tmp_path: Path,
+) -> None:
+    payload = _parquet_bytes(tmp_path / "source.parquet")
+    digest = _sha256(payload)
+    data_dir = tmp_path / "data"
+    logical = data_dir / "raw" / "nflverse" / "pbp" / "season=2024"
+    logical.mkdir(parents=True)
+    outside, before = _prepare_outside(tmp_path, "outside-snapshot")
+    (logical / f"sha256={digest}").symlink_to(outside)
+
+    with pytest.raises(AcquisitionError):
+        acquire_nflverse_pbp(
+            season=2024,
+            data_dir=data_dir,
+            client=_client(_ok_handler(payload)),
+            retrieved_at_utc=RECEIVED,
+            sleeper=lambda _: None,
+        )
+    assert _tree_bytes(outside) == before
+    assert not (data_dir / "manifests" / "nflverse_pbp_2024.json").exists()
+
+
+def test_logical_dataset_directory_symlink_cannot_write_outside_data_root(
+    tmp_path: Path,
+) -> None:
+    payload = _parquet_bytes(tmp_path / "source.parquet")
+    data_dir = tmp_path / "data"
+    logical_parent = data_dir / "raw" / "nflverse" / "pbp"
+    logical_parent.mkdir(parents=True)
+    outside, before = _prepare_outside(tmp_path, "outside-logical")
+    (logical_parent / "season=2024").symlink_to(outside)
+
+    with pytest.raises(AcquisitionError):
+        acquire_nflverse_pbp(
+            season=2024,
+            data_dir=data_dir,
+            client=_client(_ok_handler(payload)),
+            retrieved_at_utc=RECEIVED,
+            sleeper=lambda _: None,
+        )
+    assert _tree_bytes(outside) == before
+    assert not (data_dir / "manifests" / "nflverse_pbp_2024.json").exists()
+
+
+def test_manifests_directory_symlink_cannot_write_outside_data_root(
+    tmp_path: Path,
+) -> None:
+    payload = _parquet_bytes(tmp_path / "source.parquet")
+    data_dir = tmp_path / "data"
+    data_dir.mkdir()
+    outside, before = _prepare_outside(tmp_path, "outside-manifests")
+    (data_dir / "manifests").symlink_to(outside)
+
+    with pytest.raises(AcquisitionError):
+        acquire_nflverse_pbp(
+            season=2024,
+            data_dir=data_dir,
+            client=_client(_ok_handler(payload)),
+            retrieved_at_utc=RECEIVED,
+            sleeper=lambda _: None,
+        )
+    assert _tree_bytes(outside) == before
+    assert not any(outside.glob("*.json"))
+
+
+def _corrupt_parquet_data_pages(path: Path) -> None:
+    payload = bytearray(path.read_bytes())
+    assert payload[:4] == b"PAR1"
+    assert payload[-4:] == b"PAR1"
+    footer_len = int.from_bytes(payload[-8:-4], "little")
+    footer_start = len(payload) - 8 - footer_len
+    assert footer_start > 4
+    for index in range(4, footer_start):
+        payload[index] ^= 0xFF
+    path.write_bytes(payload)
+
+
+def test_parquet_data_page_corruption_is_rejected(tmp_path: Path) -> None:
+    source = tmp_path / "source.parquet"
+    _parquet_bytes(source, rows=8)
+    _corrupt_parquet_data_pages(source)
+    payload = source.read_bytes()
+    assert payload[:4] == b"PAR1"
+    assert payload[-4:] == b"PAR1"
+
+    with pytest.raises(AcquisitionError, match="[Pp]arquet"):
+        acquire_nflverse_pbp(
+            season=2024,
+            data_dir=tmp_path / "data",
+            client=_client(_ok_handler(payload)),
+            retrieved_at_utc=RECEIVED,
+            sleeper=lambda _: None,
+        )
+    assert not (tmp_path / "data" / "manifests" / "nflverse_pbp_2024.json").exists()
