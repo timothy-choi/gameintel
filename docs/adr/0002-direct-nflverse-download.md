@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted for GI-001. Download code is not implemented in GI-001A.
+Accepted for GI-001. Download code is not implemented in GI-001B.
 
 ## Context
 

@@ -4,19 +4,20 @@ GameIntel is a multi-sport research laboratory that turns authorized historical 
 
 ## Current status
 
-GI-001A: canonical data models and synthetic fixtures.
+GI-001B: canonical data models and NFL adapter mapping.
 
 Present now:
 
 - Modular monolith package layout
 - Canonical Pydantic models for games, events, manifests, NFL extensions, and quarantine records
+- NFL adapter that maps source rows onto canonical events
 - Synthetic NFL and non-NFL fixtures
-- Unit and contract tests for the domain models
+- Unit and contract tests for the domain models and NFL adapter
 - Architecture notes, data-source assessment, ADRs, and the GI-001 specification
 
 Not implemented yet:
 
-- Downloading, NFL adapter, ingestion orchestration, CLI commands
+- Downloading, ingestion orchestration, CLI commands
 - Second sport adapter
 - PostgreSQL / FastAPI
 - Metrics, replay, simulation, ML, RAG, or agents
@@ -58,7 +59,7 @@ Copy `.env.example` to `.env` only if you want local path overrides. Do not put 
 
 ## Planned GI-001 commands
 
-These commands are specified for later GI-001 slices. They are not available after GI-001A:
+These commands are specified for later GI-001 slices. They are not available after GI-001B:
 
 ```bash
 uv run gameintel download --source nflverse --dataset pbp --season 2024

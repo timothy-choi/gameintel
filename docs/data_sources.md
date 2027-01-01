@@ -1,6 +1,6 @@
 # Data sources
 
-Phase 0 recorded candidate sources, license notes, and unverified items. GI-001A uses synthetic fixtures only. Later GI-001 slices will use nflverse NFL play-by-play. No live feed is authorized. No second-sport adapter is implemented.
+Phase 0 recorded candidate sources, license notes, and unverified items. GI-001B maps nflverse-shaped rows, including synthetic fixtures. Automated tests still use synthetic data only. No live feed is authorized. No second-sport adapter is implemented.
 
 Research date for the notes below: 2026-12-31. Recheck terms before any public demo.
 
@@ -149,4 +149,18 @@ Keep both candidates documented. Do not implement either adapter yet. If the nex
 
 ## Local inspection log
 
-Phase 0 setup does not require a new download. Earlier exploratory inspection of a gitignored 2024 nflverse file observed 49,492 rows, 372 columns, `game_id` values such as `2024_01_ARI_BUF`, and Float64 `play_id` values. Those observations are provisional until GI-001 records a fresh manifest.
+GI-001B inspected the gitignored local 2024 play-by-play file. No raw rows were committed.
+
+Confirmed observations:
+
+- 49,492 rows, 372 columns, 285 games
+- `play_id`, `order_sequence`, `qtr`, `down`, `ydstogo`, `yardline_100`, and `yards_gained` are Float64 but integer-valued when present
+- `play_deleted` is Float64 and was `0.0` on every inspected 2024 row
+- `play_type` is null on period-marker rows; `time` can also be null on those rows
+- `ydstogo` is `0.0` whenever `down` is null
+- `posteam` is null on timeouts, `GAME_START`, and some `END_QUARTER` rows
+- `total_home_score` and `total_away_score` are post-play running scores
+- pbp `home_score` and `away_score` are game finals repeated on every row of a game
+- `order_sequence` is unique within a game and is not always equal to `play_id`
+
+These notes describe source schema. They are not a claim that GI-001 ingestion has been accepted.

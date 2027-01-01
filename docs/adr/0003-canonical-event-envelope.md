@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted as `canonical.v0` for GI-001. Schema changes require approval. GI-001A implements the Pydantic models.
+Accepted as `canonical.v0` for GI-001. Schema changes require approval. GI-001A implements the Pydantic models. GI-001B maps NFL source rows onto that contract.
 
 ## Context
 
