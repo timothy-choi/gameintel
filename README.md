@@ -4,7 +4,7 @@ GameIntel is a multi-sport research laboratory that turns authorized historical 
 
 ## Current status
 
-GI-001C: canonical models, NFL adapter mapping, and raw data acquisition.
+GI-001D: canonical models, NFL adapter mapping, raw data acquisition, and in-memory processing.
 
 Present now:
 
@@ -12,13 +12,14 @@ Present now:
 - Canonical Pydantic models for games, events, manifests, NFL extensions, and quarantine records
 - NFL adapter that maps source rows onto canonical events
 - Raw nflverse download, local registration, immutable snapshots, and source manifests
+- In-memory row processing, duplicate classification, quarantine records, quality counts, and score reconciliation
 - Synthetic NFL and non-NFL fixtures
-- Unit and contract tests for the domain models, NFL adapter, and acquisition
+- Unit and contract tests for the domain models, NFL adapter, acquisition, processing, and reconciliation
 - Architecture notes, data-source assessment, ADRs, and the GI-001 specification
 
 Not implemented yet:
 
-- Ingestion orchestration and CLI commands
+- Durable curated publication, checkpointing, and CLI commands
 - Second sport adapter
 - PostgreSQL / FastAPI
 - Metrics, replay, simulation, ML, RAG, or agents
@@ -60,7 +61,7 @@ Copy `.env.example` to `.env` only if you want local path overrides. Do not put 
 
 ## Planned GI-001 commands
 
-These commands are specified for later GI-001 slices. They are not available after GI-001C:
+These commands are specified for later GI-001 slices. They are not available after GI-001D:
 
 ```bash
 uv run gameintel download --source nflverse --dataset pbp --season 2024

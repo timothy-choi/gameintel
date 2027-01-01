@@ -2,7 +2,7 @@
 
 GameIntel starts as a modular monolith: one Python package, local files for GI-001, and later one API plus one database. Services, brokers, and cloud infrastructure are deferred until a working system justifies them.
 
-Phase 0 created the layout and contracts. GI-001A implements the canonical domain models. GI-001B implements NFL adapter mapping. GI-001C implements raw acquisition and source manifests.
+Phase 0 created the layout and contracts. GI-001A implements the canonical domain models. GI-001B implements NFL adapter mapping. GI-001C implements raw acquisition and source manifests. GI-001D implements in-memory processing, quarantine records, and score reconciliation.
 
 ## Current modules
 
@@ -10,7 +10,7 @@ Phase 0 created the layout and contracts. GI-001A implements the canonical domai
 src/gameintel/
   domain/          canonical contracts; no I/O
   adapters/nfl/    nflverse mapping onto canonical events
-  pipelines/       download, hashing, raw snapshots, and manifests; ingest deferred
+  pipelines/       acquisition, processing, quarantine records, and reconciliation
 ```
 
 `cli.py` is specified for GI-001 and is not present yet. Later modules, added only when their specs are approved: API, analytics, replay, simulation, applied ML, RAG/agents, dbt transforms, web UI, and infrastructure.
@@ -120,16 +120,19 @@ Contract rules:
 
 ## Duplicate, revision, and deletion rules for GI-001
 
-These rules are specified now. Duplicate, deletion, and revision classification are implemented in a later GI-001 slice. Complex multi-snapshot revision management is deferred to a follow-up task.
+GI-001D classifies duplicates and deletions in input order. Complex multi-snapshot revision management is deferred to a follow-up task.
 
 - Identical duplicate: same external identity and same `raw_record_hash`. Keep the first accepted record, count the later row as an identical duplicate, and do not create a new revision.
 - Conflicting duplicate: same external identity and different payload. Quarantine the conflicting row with `conflicting_duplicate`. Do not silently overwrite the first accepted record.
 - Deleted source event: if the source marks a play deleted, quarantine or record it as `deleted_event` and exclude it from the current accepted event set. Do not treat deletion as a missing identity.
 - Revision persistence in GI-001: first accepted payload uses `revision=1`. GI-001 does not implement a full correction history across later snapshots. A follow-up task will persist prior revisions and publish a latest-accepted view.
+- Processing order is the supplied row order. Classification precedence is malformed, then deleted, then identical duplicate, then conflicting duplicate, then accepted. A deleted row does not reserve identity.
 
 ## Independent final-score reconciliation
 
 GI-001 must compare derived or labeled game finals against an independently sourced expected-result file. For the 2024 NFL sample, that label source is the nflverse schedules file maintained in Lee Sharpe's nfldata, not the play-by-play file's own score columns. Synthetic tests must use a separate expected-results fixture.
+
+GI-001D derives each observed game's final from the last accepted event after sorting by `(sequence, external_event_id)`. Observed games with no accepted events fail reconciliation. Full-season processing requires every completed expected game to be present. Partial processing requires explicit `scoped_game_ids` and may report expected games outside that scope without failing. Expected scores are validated consistently for loaded and in-memory results; malformed scores are not treated as missing. When a status column is present, status strings are normalized and must be a supported completed or unfinished value. Unfinished games are skipped even if running scores exist. Partial processing accounts for every requested `scoped_game_id`, including games absent from both processed events and expected results. Reconciliation status is `passed`, `failed`, or `not_verified`. Zero reconciled completed games are never reported as successful score verification.
 
 ## Raw acquisition
 
@@ -137,4 +140,4 @@ GI-001C stores immutable raw snapshots under checksum directories and publishes 
 
 ## Deferred components
 
-Ingestion orchestration, PostgreSQL, FastAPI, dbt, replay workers, simulation, LLM tools, CLI implementation, and deployment remain out of scope for GI-001C.
+Durable curated publication, success-checkpoint persistence, PostgreSQL, FastAPI, dbt, replay workers, simulation, LLM tools, CLI implementation, and deployment remain out of scope for GI-001D.

@@ -1,4 +1,4 @@
-"""Data acquisition and source manifests. Ingest orchestration remains deferred."""
+"""Pipelines for acquisition, processing, reconciliation, and manifests."""
 
 from gameintel.pipelines.acquire import (
     AcquisitionResult,
@@ -8,12 +8,36 @@ from gameintel.pipelines.acquire import (
     register_local_schedules,
 )
 from gameintel.pipelines.acquire_errors import AcquisitionError
+from gameintel.pipelines.process import (
+    PlayDataset,
+    ProcessingResult,
+    load_play_dataset,
+    process_nfl_plays,
+)
+from gameintel.pipelines.process_errors import ProcessingError
+from gameintel.pipelines.reconcile import (
+    ExpectedGameResult,
+    GameReconciliation,
+    ReconciliationResult,
+    load_expected_results,
+    reconcile_final_scores,
+)
 
 __all__ = [
     "AcquisitionError",
     "AcquisitionResult",
+    "ExpectedGameResult",
+    "GameReconciliation",
+    "PlayDataset",
+    "ProcessingError",
+    "ProcessingResult",
+    "ReconciliationResult",
     "acquire_nflverse_pbp",
     "acquire_nflverse_schedules",
+    "load_expected_results",
+    "load_play_dataset",
+    "process_nfl_plays",
+    "reconcile_final_scores",
     "register_local_pbp",
     "register_local_schedules",
 ]
