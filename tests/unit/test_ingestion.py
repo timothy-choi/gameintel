@@ -1028,3 +1028,45 @@ def test_missing_output_manifest_row_count_is_rejected(tmp_path: Path) -> None:
 
     with pytest.raises(IngestionError, match="row count|corrupt"):
         load_current_nfl_snapshot(data_dir=data_dir, season=2024)
+
+
+def _tamper_current_pointer(data_dir: Path, **updates: object) -> dict[str, object]:
+    path = _current_path(data_dir)
+    payload = json.loads(path.read_text())
+    payload.update(updates)
+    path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
+    return payload
+
+
+def test_reuse_rejects_inconsistent_current_expected_checksum(
+    tmp_path: Path,
+) -> None:
+    data_dir, pbp, expected = _prepare_inputs(tmp_path)
+    first = _ingest(data_dir, pbp, expected, ingestion_run_id="run-pointer-checksum")
+    tampered = _tamper_current_pointer(data_dir, expected_sha256="0" * 64)
+
+    with pytest.raises(IngestionError, match="pointer|inconsistent|checkpoint"):
+        _ingest(data_dir, pbp, expected, ingestion_run_id="run-reuse-checksum")
+    with pytest.raises(IngestionError, match="pointer|inconsistent|checkpoint|corrupt"):
+        load_current_nfl_snapshot(data_dir=data_dir, season=2024)
+    current = json.loads(_current_path(data_dir).read_text())
+    assert current["expected_sha256"] == tampered["expected_sha256"]
+    assert current["ingestion_id"] == first.ingestion_id
+    assert _snapshot_dir(data_dir, first.ingestion_id).is_dir()
+
+
+def test_reuse_rejects_inconsistent_current_transform_version(
+    tmp_path: Path,
+) -> None:
+    data_dir, pbp, expected = _prepare_inputs(tmp_path)
+    first = _ingest(data_dir, pbp, expected, ingestion_run_id="run-pointer-transform")
+    tampered = _tamper_current_pointer(data_dir, transform_version="gi001.tampered")
+
+    with pytest.raises(IngestionError, match="pointer|inconsistent|checkpoint"):
+        _ingest(data_dir, pbp, expected, ingestion_run_id="run-reuse-transform")
+    with pytest.raises(IngestionError, match="pointer|inconsistent|checkpoint|corrupt"):
+        load_current_nfl_snapshot(data_dir=data_dir, season=2024)
+    current = json.loads(_current_path(data_dir).read_text())
+    assert current["transform_version"] == tampered["transform_version"]
+    assert current["ingestion_id"] == first.ingestion_id
+    assert _snapshot_dir(data_dir, first.ingestion_id).is_dir()

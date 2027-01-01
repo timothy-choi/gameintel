@@ -109,20 +109,20 @@ def ingest_nfl_snapshot(
     pointer_path = staging.current_pointer_path(root, requested_season)
     current = publish.load_current_pointer(root, requested_season)
     if current is not None and current.get("ingestion_id") == ingestion_id:
-        snapshot = _reuse_verified_snapshot(
-            root,
-            current=current,
+        verified = _load_verified_current_snapshot(root, requested_season)
+        _require_pointer_matches_request(
+            verified.current_pointer,
             ingestion_id=ingestion_id,
+            season=requested_season,
             pbp_sha256=pbp_manifest.sha256,
             expected_sha256=expected_manifest.sha256,
+            schema_version=SCHEMA_VERSION,
             transform_version=version,
-            season=requested_season,
             coverage=mode,
             scoped_game_ids=scope,
-            published=True,
         )
         return _result_from_snapshot(
-            snapshot,
+            verified.snapshot_path,
             ingestion_id=ingestion_id,
             ingestion_run_id=run_id,
             season=requested_season,
@@ -341,49 +341,7 @@ def load_current_nfl_snapshot(
 ) -> PublishedSnapshot:
     root = resolve_data_dir(data_dir)
     requested_season = _normalize_season(season)
-    current = publish.load_current_pointer(root, requested_season)
-    if current is None:
-        raise IngestionError("no published snapshot is available for this season")
-    ingestion_id = current.get("ingestion_id")
-    if not isinstance(ingestion_id, str):
-        raise IngestionError("current snapshot pointer is missing ingestion_id")
-    relative = current.get("snapshot_path")
-    if not isinstance(relative, str):
-        raise IngestionError("current snapshot pointer is missing snapshot_path")
-    snapshot = staging.require_ingest_within_root(root / relative, root)
-    expected = staging.snapshot_dir(root, requested_season, ingestion_id)
-    if snapshot != expected.resolve():
-        raise IngestionError(
-            "current snapshot pointer does not match the season snapshot"
-        )
-    transform_version = str(current.get("transform_version") or TRANSFORM_VERSION)
-    coverage = str(current.get("coverage") or "full_season")
-    scoped = current.get("scoped_game_ids")
-    scoped_ids = tuple(scoped) if isinstance(scoped, list) else None
-    manifest = publish.verify_snapshot_directory(
-        snapshot,
-        data_dir=root,
-        ingestion_id=ingestion_id,
-        pbp_sha256=str(current.get("pbp_sha256")),
-        expected_sha256=str(current.get("expected_sha256")),
-        schema_version=str(current.get("schema_version") or SCHEMA_VERSION),
-        transform_version=transform_version,
-        season=requested_season,
-        coverage=coverage,
-        scoped_game_ids=scoped_ids,
-        published=True,
-    )
-    return PublishedSnapshot(
-        ingestion_id=ingestion_id,
-        season=requested_season,
-        snapshot_path=snapshot,
-        accepted_events=staging.read_events(snapshot / "events.parquet"),
-        quarantine_records=staging.read_quarantine(snapshot / "quarantine.jsonl"),
-        quality=staging.read_json(snapshot / "quality.json"),
-        reconciliation=staging.read_json(snapshot / "reconciliation.json"),
-        output_manifest=manifest,
-        current_pointer=current,
-    )
+    return _load_verified_current_snapshot(root, requested_season)
 
 
 def cleanup_after_publication(staging_directory: Path, *, data_dir: Path) -> None:
@@ -398,37 +356,185 @@ def cleanup_after_publication(staging_directory: Path, *, data_dir: Path) -> Non
         shutil.rmtree(resolved)
 
 
-def _reuse_verified_snapshot(
-    data_dir: Path,
-    *,
+def _load_verified_current_snapshot(data_dir: Path, season: int) -> PublishedSnapshot:
+    current = publish.load_current_pointer(data_dir, season)
+    if current is None:
+        raise IngestionError("no published snapshot is available for this season")
+    pointer = _require_pointer_metadata(current, season=season)
+    snapshot = _resolve_pointer_snapshot(data_dir, pointer)
+    try:
+        manifest = publish.verify_snapshot_directory(
+            snapshot,
+            data_dir=data_dir,
+            ingestion_id=pointer["ingestion_id"],
+            pbp_sha256=pointer["pbp_sha256"],
+            expected_sha256=pointer["expected_sha256"],
+            schema_version=pointer["schema_version"],
+            transform_version=pointer["transform_version"],
+            season=pointer["season"],
+            coverage=pointer["coverage"],
+            scoped_game_ids=pointer["scoped_game_ids"],
+            published=True,
+        )
+    except IngestionError as exc:
+        raise IngestionError(
+            f"current snapshot pointer is inconsistent: {exc}"
+        ) from exc
+    _require_pointer_matches_manifest(pointer, manifest)
+    return PublishedSnapshot(
+        ingestion_id=pointer["ingestion_id"],
+        season=season,
+        snapshot_path=snapshot,
+        accepted_events=staging.read_events(snapshot / "events.parquet"),
+        quarantine_records=staging.read_quarantine(snapshot / "quarantine.jsonl"),
+        quality=staging.read_json(snapshot / "quality.json"),
+        reconciliation=staging.read_json(snapshot / "reconciliation.json"),
+        output_manifest=manifest,
+        current_pointer=current,
+    )
+
+
+def _require_pointer_metadata(
+    current: dict[str, Any], *, season: int
+) -> dict[str, Any]:
+    ingestion_id = current.get("ingestion_id")
+    snapshot_path = current.get("snapshot_path")
+    pbp_sha256 = current.get("pbp_sha256")
+    expected_sha256 = current.get("expected_sha256")
+    schema_version = current.get("schema_version")
+    transform_version = current.get("transform_version")
+    coverage = current.get("coverage")
+    pointer_season = current.get("season")
+    scoped = current.get("scoped_game_ids")
+    if not isinstance(ingestion_id, str) or not ingestion_id:
+        raise IngestionError("current snapshot pointer is missing ingestion_id")
+    if not isinstance(snapshot_path, str) or not snapshot_path:
+        raise IngestionError("current snapshot pointer is missing snapshot_path")
+    if not isinstance(pbp_sha256, str) or not pbp_sha256:
+        raise IngestionError("current snapshot pointer is missing pbp_sha256")
+    if not isinstance(expected_sha256, str) or not expected_sha256:
+        raise IngestionError("current snapshot pointer is missing expected_sha256")
+    if not isinstance(schema_version, str) or not schema_version:
+        raise IngestionError("current snapshot pointer is missing schema_version")
+    if not isinstance(transform_version, str) or not transform_version:
+        raise IngestionError("current snapshot pointer is missing transform_version")
+    if coverage not in {"full_season", "partial"}:
+        raise IngestionError("current snapshot pointer has invalid coverage")
+    if pointer_season != season:
+        raise IngestionError("current snapshot pointer season does not match")
+    if scoped is None:
+        scoped_ids = None
+    elif isinstance(scoped, list) and all(isinstance(item, str) for item in scoped):
+        scoped_ids = tuple(scoped)
+    else:
+        raise IngestionError("current snapshot pointer has invalid scoped_game_ids")
+    return {
+        "coverage": coverage,
+        "expected_sha256": expected_sha256,
+        "ingestion_id": ingestion_id,
+        "pbp_sha256": pbp_sha256,
+        "schema_version": schema_version,
+        "scoped_game_ids": scoped_ids,
+        "season": pointer_season,
+        "snapshot_path": snapshot_path,
+        "transform_version": transform_version,
+    }
+
+
+def _resolve_pointer_snapshot(data_dir: Path, pointer: dict[str, Any]) -> Path:
+    snapshot = staging.require_ingest_within_root(
+        data_dir / pointer["snapshot_path"], data_dir
+    )
+    expected = staging.snapshot_dir(
+        data_dir, pointer["season"], pointer["ingestion_id"]
+    )
+    if snapshot != expected.resolve():
+        raise IngestionError(
+            "current snapshot pointer does not match the season snapshot"
+        )
+    expected_relative = publish.relative_snapshot_path(
+        pointer["season"], pointer["ingestion_id"]
+    )
+    if pointer["snapshot_path"] != expected_relative:
+        raise IngestionError(
+            "current snapshot pointer does not match the season snapshot"
+        )
+    return snapshot
+
+
+def _require_pointer_matches_manifest(
+    pointer: dict[str, Any], manifest: dict[str, Any]
+) -> None:
+    expected_scope = (
+        list(pointer["scoped_game_ids"])
+        if pointer["scoped_game_ids"] is not None
+        else None
+    )
+    checks = {
+        "ingestion_id": pointer["ingestion_id"],
+        "season": pointer["season"],
+        "pbp_sha256": pointer["pbp_sha256"],
+        "expected_sha256": pointer["expected_sha256"],
+        "schema_version": pointer["schema_version"],
+        "transform_version": pointer["transform_version"],
+        "coverage": pointer["coverage"],
+        "scoped_game_ids": expected_scope,
+    }
+    for key, value in checks.items():
+        if manifest.get(key) != value:
+            raise IngestionError(
+                "current snapshot pointer is inconsistent with the "
+                f"output manifest: {key}"
+            )
+
+
+def _require_pointer_matches_request(
     current: dict[str, Any],
+    *,
     ingestion_id: str,
+    season: int,
     pbp_sha256: str,
     expected_sha256: str,
+    schema_version: str,
     transform_version: str,
-    season: int,
     coverage: str,
     scoped_game_ids: tuple[str, ...] | None,
-    published: bool,
-) -> Path:
-    relative = current.get("snapshot_path")
-    if not isinstance(relative, str):
-        raise IngestionError("current snapshot pointer is missing snapshot_path")
-    snapshot = staging.require_ingest_within_root(data_dir / relative, data_dir)
-    publish.verify_snapshot_directory(
-        snapshot,
-        data_dir=data_dir,
-        ingestion_id=ingestion_id,
-        pbp_sha256=pbp_sha256,
-        expected_sha256=expected_sha256,
-        schema_version=SCHEMA_VERSION,
-        transform_version=transform_version,
-        season=season,
-        coverage=coverage,
-        scoped_game_ids=scoped_game_ids,
-        published=published,
+) -> None:
+    pointer = _require_pointer_metadata(current, season=season)
+    expected_scope = list(scoped_game_ids) if scoped_game_ids is not None else None
+    actual_scope = (
+        list(pointer["scoped_game_ids"])
+        if pointer["scoped_game_ids"] is not None
+        else None
     )
-    return snapshot
+    checks = {
+        "ingestion_id": ingestion_id,
+        "season": season,
+        "pbp_sha256": pbp_sha256,
+        "expected_sha256": expected_sha256,
+        "schema_version": schema_version,
+        "transform_version": transform_version,
+        "coverage": coverage,
+        "scoped_game_ids": expected_scope,
+        "snapshot_path": publish.relative_snapshot_path(season, ingestion_id),
+    }
+    actual = {
+        "ingestion_id": pointer["ingestion_id"],
+        "season": pointer["season"],
+        "pbp_sha256": pointer["pbp_sha256"],
+        "expected_sha256": pointer["expected_sha256"],
+        "schema_version": pointer["schema_version"],
+        "transform_version": pointer["transform_version"],
+        "coverage": pointer["coverage"],
+        "scoped_game_ids": actual_scope,
+        "snapshot_path": pointer["snapshot_path"],
+    }
+    for key, value in checks.items():
+        if actual[key] != value:
+            raise IngestionError(
+                "current snapshot pointer is inconsistent with the requested "
+                f"ingestion configuration: {key}"
+            )
 
 
 def _result_from_snapshot(
