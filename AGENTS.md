@@ -4,16 +4,17 @@ GameIntel is a modular monolith for multi-sport historical analytics. The bluepr
 
 ## Current scope
 
-GI-001B is approved: NFL adapter mapping on top of the GI-001A canonical contract.
+GI-001C is approved: raw data acquisition and source manifests on top of the GI-001A/B contracts.
 
 Allowed now:
 
 - `src/gameintel/domain/` Pydantic models and identity helpers
 - `src/gameintel/adapters/nfl/` source mapping
+- `src/gameintel/pipelines/` download, hashing, raw snapshots, and manifests
 - Synthetic fixtures under `tests/fixtures/`
-- Unit and contract tests for domain models and the NFL adapter
+- Unit and contract tests for domain models, the NFL adapter, and acquisition
 
-Do not implement downloading, ingestion orchestration, database persistence, CLI functionality, duplicate classification, quarantine persistence, or later GI-001 tasks until those slices are approved.
+Do not implement ingestion orchestration, database persistence, CLI functionality, duplicate classification, quarantine persistence, or later GI-001 tasks until those slices are approved.
 
 Do not add Kafka, Airflow, Redis, LangGraph, cloud infrastructure, FastAPI, PostgreSQL, dbt, live feeds, or a second sport adapter unless a new spec is approved.
 
