@@ -2,14 +2,14 @@
 
 GameIntel starts as a modular monolith: one Python package, local files for GI-001, and later one API plus one database. Services, brokers, and cloud infrastructure are deferred until a working system justifies them.
 
-Phase 0 created the layout and contracts. GI-001A implements the canonical domain models only.
+Phase 0 created the layout and contracts. GI-001A implements the canonical domain models. GI-001B implements NFL adapter mapping.
 
 ## Current modules
 
 ```text
 src/gameintel/
   domain/          canonical contracts; no I/O
-  adapters/nfl/    nflverse mapping, deferred to a later GI-001 slice
+  adapters/nfl/    nflverse mapping onto canonical events
   pipelines/       download, manifest, ingest, quarantine, deferred to a later GI-001 slice
 ```
 
@@ -115,6 +115,8 @@ Contract rules:
 - nflfastR model outputs such as EPA and win probability stay in raw storage.
 - A later sport can reuse the envelope with a different extension and without American-football fields.
 - `stable_id` hashes a JSON array of identity parts and returns the full SHA-256 hex digest.
+- NFL `score_*_after` uses `total_home_score` and `total_away_score` even when possession is unknown. Game-final `home_score` and `away_score` are not post-play scores.
+- NFL `raw_record_hash` is SHA-256 of UTF-8 JSON with sorted keys. Known numeric columns coerce numeric strings and integral floats to integers. Null and empty strings become null. NaN and infinity stay distinct from null. Unknown extra columns are included; their numeric strings are not coerced. Column order does not affect the hash. Equivalence is promised only for semantically equivalent normalized payloads.
 
 ## Duplicate, revision, and deletion rules for GI-001
 
@@ -131,4 +133,4 @@ GI-001 must compare derived or labeled game finals against an independently sour
 
 ## Deferred components
 
-Downloading, adapters, ingestion orchestration, PostgreSQL, FastAPI, dbt, replay workers, simulation, LLM tools, CLI implementation, and deployment remain out of scope for GI-001A.
+Downloading, ingestion orchestration, PostgreSQL, FastAPI, dbt, replay workers, simulation, LLM tools, CLI implementation, and deployment remain out of scope for GI-001B.
