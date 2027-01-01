@@ -25,8 +25,10 @@ FAILING_OUTCOMES = frozenset(
         "invalid_expected_result",
         "ambiguous_sequence",
         "missing_expected_result",
+        "missing_requested_game",
     }
 )
+COMPLETED_STATUSES = frozenset({"final", "completed", "complete"})
 UNFINISHED_STATUSES = frozenset({"in_progress", "scheduled", "unfinished"})
 
 
@@ -147,6 +149,17 @@ def reconcile_final_scores(
             )
         )
 
+    if coverage == "partial":
+        reported = {game.external_game_id for game in games}
+        for game_id in sorted(scope):
+            if game_id not in reported:
+                games.append(
+                    GameReconciliation(
+                        external_game_id=game_id,
+                        outcome="missing_requested_game",
+                    )
+                )
+
     matched = sum(1 for game in games if game.outcome == "matched")
     skipped = sum(1 for game in games if game.outcome == "skipped_unfinished")
     if any(game.outcome in FAILING_OUTCOMES for game in games):
@@ -254,15 +267,13 @@ def _expected_from_mapping(item: Mapping[str, object]) -> ExpectedGameResult:
     away = _validated_score(item.get("away_score"))
     if (home is None) != (away is None):
         raise ValueError("expected scores must be a complete pair")
-    status = item.get("status")
-    if status is not None and not isinstance(status, str):
-        raise ValueError("expected result status must be a string")
+    status = _normalize_status(item.get("status"), home=home, away=away)
     season = item.get("season")
     return ExpectedGameResult(
         external_game_id=game_id,
         home_score=home,
         away_score=away,
-        status=None if status is None else status,
+        status=status,
         season=_optional_season(season),
     )
 
@@ -345,14 +356,28 @@ def _events_by_game(
 
 
 def _is_unfinished(expected: ExpectedGameResult) -> bool:
-    if expected.home_score is None and expected.away_score is None:
-        return True
-    if (
-        expected.status is not None
-        and expected.status.casefold() in UNFINISHED_STATUSES
-    ):
-        return True
-    return False
+    if expected.status is not None:
+        return expected.status in UNFINISHED_STATUSES
+    return expected.home_score is None and expected.away_score is None
+
+
+def _normalize_status(
+    value: object, *, home: int | None, away: int | None
+) -> str | None:
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise ValueError("expected result status must be a string")
+    status = value.strip().casefold()
+    if not status:
+        raise ValueError("expected result status must be a supported value")
+    if status in UNFINISHED_STATUSES:
+        return status
+    if status in COMPLETED_STATUSES:
+        if home is None or away is None:
+            raise ValueError("completed status requires a complete score pair")
+        return status
+    raise ValueError("expected result status must be a supported value")
 
 
 def _validated_score(value: object) -> int | None:

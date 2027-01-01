@@ -546,3 +546,139 @@ def test_non_string_expected_game_identities_are_rejected(
     )
     assert result.status == "failed"
     assert any(game.outcome == "invalid_expected_result" for game in result.games)
+
+
+def test_partial_scope_reports_requested_game_missing_from_events_and_expected() -> (
+    None
+):
+    processed = _process(
+        [
+            _row(),
+            _row(game_id="SYN_2024_02_CCC_DDD", play_id="190", order_sequence="8"),
+        ]
+    )
+    result = reconcile_final_scores(
+        processed,
+        [
+            _expected(),
+            _expected(
+                external_game_id="SYN_2024_02_CCC_DDD", home_score=7, away_score=3
+            ),
+        ],
+        coverage="partial",
+        season=2024,
+        scoped_game_ids=(
+            "SYN_2024_01_AWY_HME",
+            "SYN_2024_02_CCC_DDD",
+            "SYN_2024_03_MISSING",
+        ),
+    )
+    assert result.status == "failed"
+    assert result.matched_game_count == 2
+    assert any(
+        game.external_game_id == "SYN_2024_03_MISSING"
+        and game.outcome in {"missing_requested_game", "missing_processed_game"}
+        for game in result.games
+    )
+
+
+def test_completed_status_with_null_scores_fails_validation() -> None:
+    processed = _process([_row()])
+    result = reconcile_final_scores(
+        processed,
+        [_expected(home_score=None, away_score=None, status="final")],
+        coverage="full_season",
+        season=2024,
+    )
+    assert result.status == "failed"
+    assert result.matched_game_count == 0
+    assert any(game.outcome == "invalid_expected_result" for game in result.games)
+
+
+def test_padded_unfinished_status_is_recognized() -> None:
+    processed = _process([_row()])
+    result = reconcile_final_scores(
+        processed,
+        [_expected(status=" in_progress ")],
+        coverage="full_season",
+        season=2024,
+    )
+    assert result.status == "not_verified"
+    assert result.matched_game_count == 0
+    assert result.games[0].outcome == "skipped_unfinished"
+
+
+def test_unsupported_status_does_not_match() -> None:
+    processed = _process([_row()])
+    result = reconcile_final_scores(
+        processed,
+        [_expected(status="unknown")],
+        coverage="full_season",
+        season=2024,
+    )
+    assert result.status == "failed"
+    assert result.matched_game_count == 0
+    assert all(game.outcome != "matched" for game in result.games)
+    assert any(game.outcome == "invalid_expected_result" for game in result.games)
+
+
+def test_loaded_status_validation_matches_in_memory_rules(tmp_path: Path) -> None:
+    path = tmp_path / "expected.parquet"
+    _write_expected(
+        path,
+        [
+            {
+                "game_id": "SYN_2024_01_AWY_HME",
+                "home_score": 7,
+                "away_score": 3,
+                "status": "unknown",
+                "season": 2024,
+            }
+        ],
+    )
+    with pytest.raises(ProcessingError, match="status"):
+        load_expected_results(path, season=2024)
+
+    padded = tmp_path / "padded.parquet"
+    _write_expected(
+        padded,
+        [
+            {
+                "game_id": "SYN_2024_01_AWY_HME",
+                "home_score": 7,
+                "away_score": 3,
+                "status": " in_progress ",
+                "season": 2024,
+            }
+        ],
+    )
+    loaded = load_expected_results(padded, season=2024)
+    processed = _process([_row()])
+    result = reconcile_final_scores(
+        processed, loaded, coverage="full_season", season=2024
+    )
+    assert result.status == "not_verified"
+    assert result.games[0].outcome == "skipped_unfinished"
+
+
+def test_absent_status_keeps_nflverse_completion_rules(tmp_path: Path) -> None:
+    path = tmp_path / "expected.parquet"
+    _write_expected(
+        path,
+        [
+            {
+                "game_id": "SYN_2024_01_AWY_HME",
+                "home_score": 7,
+                "away_score": 3,
+                "season": 2024,
+            }
+        ],
+    )
+    loaded = load_expected_results(path, season=2024)
+    assert loaded[0].status is None
+    processed = _process([_row()])
+    result = reconcile_final_scores(
+        processed, loaded, coverage="full_season", season=2024
+    )
+    assert result.status == "passed"
+    assert result.matched_game_count == 1
