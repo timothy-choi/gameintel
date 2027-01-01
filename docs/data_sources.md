@@ -163,4 +163,36 @@ Confirmed observations:
 - pbp `home_score` and `away_score` are game finals repeated on every row of a game
 - `order_sequence` is unique within a game and is not always equal to `play_id`
 
-These notes describe source schema. They are not a claim that GI-001 ingestion has been accepted.
+These notes describe source schema. GI-001D can process the local files in memory. Durable curated publication is still unimplemented.
+
+## GI-001D local processing observation
+
+The following results were independently reproduced on 2027-01-01 by reading the gitignored local files. They are observations from that run, not a coverage guarantee for other seasons or later source revisions.
+
+Local files:
+
+- Play-by-play: `data/raw/nflverse/pbp/season=2024/play_by_play_2024.parquet`
+- Schedules: `data/raw/nflverse/schedules/games.parquet`
+
+Observed checksums:
+
+- Play-by-play SHA-256: `21965d501d33380e2f20a0b3330be18317c0111eb22e0b58e06f58c8dbc628d9`
+- Schedules SHA-256: `b31c36d5f0eb1528de8b76636a9eab08e3ed22ffbf2dc11e0f8f96f87cd1eae0`
+
+Observed GI-001D full-season processing of those files:
+
+- Input rows: 49,492
+- Accepted rows: 49,492
+- Identical duplicates: 0
+- Conflicting duplicates: 0
+- Deleted events: 0
+- Malformed rows: 0
+- Quarantine records: 0
+- Observed games: 285
+- Games with accepted events: 285
+- Expected completed 2024 games: 285
+- Matched games: 285
+- Missing or mismatched games: 0
+- Reconciliation status: `passed`
+
+These counts describe the local files that were processed. They do not claim that every nflverse season has been loaded or reconciled.
