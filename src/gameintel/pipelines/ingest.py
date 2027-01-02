@@ -26,6 +26,7 @@ from gameintel.pipelines.identity import (
 from gameintel.pipelines.ingest_errors import IngestionError
 from gameintel.pipelines.parquet import inspect_parquet
 from gameintel.pipelines.paths import (
+    current_manifest_path,
     pbp_filename,
     pbp_logical_dir,
     resolve_data_dir,
@@ -63,6 +64,42 @@ class PublishedSnapshot:
     reconciliation: dict[str, Any]
     output_manifest: dict[str, Any]
     current_pointer: dict[str, Any]
+
+
+def load_current_source_manifest(
+    *,
+    data_dir: Path | None = None,
+    source: str = NFLVERSE_SOURCE,
+    dataset: str,
+    season: int | None = None,
+) -> SourceManifest:
+    root = resolve_data_dir(data_dir)
+    if source != NFLVERSE_SOURCE:
+        raise IngestionError("source must be nflverse")
+    if dataset not in {"pbp", "schedules"}:
+        raise IngestionError("dataset must be pbp or schedules")
+    if dataset == "pbp":
+        if season is None:
+            raise IngestionError("play-by-play season is required")
+        requested_season: int | None = _normalize_season(season)
+    else:
+        if season is not None:
+            raise IngestionError("schedules manifests are not season-scoped")
+        requested_season = None
+    path = current_manifest_path(root, dataset, requested_season)
+    if path.is_symlink() or not path.is_file():
+        raise IngestionError(f"current {dataset} source manifest is missing")
+    try:
+        manifest = SourceManifest.model_validate_json(path.read_text())
+    except (OSError, UnicodeDecodeError, ValueError) as exc:
+        raise IngestionError(f"current {dataset} source manifest is malformed") from exc
+    _verify_input_manifest(
+        manifest,
+        data_dir=root,
+        dataset=dataset,
+        season=requested_season,
+    )
+    return manifest
 
 
 def ingest_nfl_snapshot(
