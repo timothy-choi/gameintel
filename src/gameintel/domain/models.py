@@ -20,6 +20,7 @@ from gameintel.domain.keys import (
 
 SCHEMA_VERSION = "canonical.v0"
 TRANSFORM_VERSION = "gi001.v0"
+MLB_TRANSFORM_VERSION = "gi002.v0"
 KNOWN_LEAGUE_IDS = frozenset(
     {"nfl", "mlb", "nba", "nhl", "mls", "wnba", "ncaa", "ncaaf", "ncaab"}
 )
@@ -170,6 +171,73 @@ class NflEventExtension(DomainModel):
     @classmethod
     def validate_optional_text(cls, value: str | None) -> str | None:
         return _normalize_optional_text(value)
+
+
+class BaseballEventExtension(DomainModel):
+    inning_half: str | None = None
+    batting_side: str | None = None
+    outs_pre: StrictInt | None = Field(default=None, ge=0, le=2)
+    outs_post: StrictInt | None = Field(default=None, ge=0, le=3)
+    balls: StrictInt | None = Field(default=None, ge=0, le=3)
+    strikes: StrictInt | None = Field(default=None, ge=0, le=2)
+    count_raw: str | None = None
+    on_1b_pre: StrictBool | None = None
+    on_2b_pre: StrictBool | None = None
+    on_3b_pre: StrictBool | None = None
+    on_1b_post: StrictBool | None = None
+    on_2b_post: StrictBool | None = None
+    on_3b_post: StrictBool | None = None
+    runner_1b_pre: str | None = None
+    runner_2b_pre: str | None = None
+    runner_3b_pre: str | None = None
+    runner_1b_post: str | None = None
+    runner_2b_post: str | None = None
+    runner_3b_post: str | None = None
+    runs_scored: StrictInt | None = Field(default=None, ge=0)
+    batteam: str | None = None
+    pitteam: str | None = None
+    batter: str | None = None
+    pitcher: str | None = None
+    pa: StrictBool | None = None
+    event_raw: str | None = None
+
+    @field_validator(
+        "count_raw",
+        "runner_1b_pre",
+        "runner_2b_pre",
+        "runner_3b_pre",
+        "runner_1b_post",
+        "runner_2b_post",
+        "runner_3b_post",
+        "batteam",
+        "pitteam",
+        "batter",
+        "pitcher",
+        "event_raw",
+    )
+    @classmethod
+    def validate_optional_text(cls, value: str | None) -> str | None:
+        return _normalize_optional_text(value)
+
+    @field_validator("inning_half")
+    @classmethod
+    def validate_inning_half(cls, value: str | None) -> str | None:
+        normalized = _normalize_optional_text(value)
+        if normalized is None:
+            return None
+        if normalized not in {"top", "bottom"}:
+            raise ValueError("inning_half must be top, bottom, or null")
+        return normalized
+
+    @field_validator("batting_side")
+    @classmethod
+    def validate_batting_side(cls, value: str | None) -> str | None:
+        normalized = _normalize_optional_text(value)
+        if normalized is None:
+            return None
+        if normalized not in {"visiting", "home"}:
+            raise ValueError("batting_side must be visiting, home, or null")
+        return normalized
 
 
 class CanonicalEvent(DomainModel):

@@ -2,7 +2,7 @@
 
 GameIntel starts as a modular monolith: one Python package, local files for GI-001, and later one API plus one database. Services, brokers, and cloud infrastructure are deferred until a working system justifies them.
 
-Phase 0 created the layout and contracts. GI-001A implements the canonical domain models. GI-001B implements NFL adapter mapping. GI-001C implements raw acquisition and source manifests. GI-001D implements in-memory processing, quarantine records, and score reconciliation. GI-001E implements staged publication, immutable season snapshots, and success checkpointing. GI-001F implements the CLI, synthetic end-to-end tests, and CI.
+Phase 0 created the layout and contracts. GI-001A implements the canonical domain models. GI-001B implements NFL adapter mapping. GI-001C implements raw acquisition and source manifests. GI-001D implements in-memory processing, quarantine records, and score reconciliation. GI-001E implements staged publication, immutable season snapshots, and success checkpointing. GI-001F implements the CLI, synthetic end-to-end tests, and CI. GI-002A adds `BaseballEventExtension` and Retrosheet mapping.
 
 ## Current modules
 
@@ -10,6 +10,7 @@ Phase 0 created the layout and contracts. GI-001A implements the canonical domai
 src/gameintel/
   domain/          canonical contracts; no I/O
   adapters/nfl/    nflverse mapping onto canonical events
+  adapters/mlb/    Retrosheet mapping onto canonical events
   pipelines/       acquisition, processing, quarantine records, reconciliation, and publication
   cli.py           command-line interface over the public pipeline APIs
 ```
@@ -104,7 +105,9 @@ Fields:
 
 NFL / American football extension fields: `down`, `ydstogo`, `yardline_100`, `posteam`, `defteam`, `play_type_raw`, `play_deleted`, `yards_gained`, `desc`.
 
-American-football-specific keys rejected on other sports: `down`, `ydstogo`, `yardline_100`, `posteam`, `defteam`, `yards_gained`. Generic attributes such as `desc` may appear in any sport extension. Later sports should get their own extension schemas rather than a growing forbidden-key list.
+Baseball extension fields used by the Retrosheet adapter: `inning_half`, `batting_side`, `outs_pre`, `outs_post`, `balls`, `strikes`, `count_raw`, pre/post base occupancy and runner IDs, `runs_scored`, `batteam`, `pitteam`, `batter`, `pitcher`, `pa`, `event_raw`.
+
+American-football-specific keys rejected on other sports: `down`, `ydstogo`, `yardline_100`, `posteam`, `defteam`, `yards_gained`. Generic attributes such as `desc` may appear in any sport extension. Later sports should get their own extension schemas rather than a growing forbidden-key list. GI-002A validates `BaseballEventExtension` at the Retrosheet adapter boundary so previously valid generic baseball extensions remain valid on `CanonicalEvent`.
 
 Contract rules:
 
@@ -114,7 +117,9 @@ Contract rules:
 - Scores and sequence are nonnegative. NFL `down` is 1-4 or null. NFL `yardline_100` is 0-100 or null. `yards_gained` may be negative.
 - `raw_record_hash` and manifest `sha256` are 64-character SHA-256 hex digests.
 - `sport_id` and `league_id` are distinct. Known league tokens such as `nfl` are rejected as `sport_id`. Sport vocabulary otherwise stays open.
-- `CanonicalEvent.extension` is validated by `sport_id`. American-football events use `NflEventExtension`. Other sports keep a dictionary, may include generic attributes such as `desc`, and may not include American-football-specific keys.
+- `CanonicalEvent.extension` is validated by `sport_id`. American-football events use `NflEventExtension`. Other sports keep a dictionary, may include generic attributes such as `desc`, and may not include American-football-specific keys. The Retrosheet adapter validates mapped baseball payloads with `BaseballEventExtension` before storing the dictionary.
+- MLB transform version is `gi002.v0`. NFL transform version remains `gi001.v0`.
+- Retrosheet plate appearances use the batter as `actor_id`. Unambiguous stolen-base, caught-stealing, and pickoff events use the origin-base runner. Other non-PA actors stay null.
 - Ingestion time is not game time.
 - Raw clock and period are preserved.
 - nflfastR model outputs such as EPA and win probability stay in raw storage.
@@ -145,4 +150,4 @@ GI-001C stores immutable raw snapshots under checksum directories and publishes 
 
 ## Deferred components
 
-PostgreSQL, FastAPI, dbt, replay workers, simulation, LLM tools, and deployment remain out of scope for GI-001F.
+PostgreSQL, FastAPI, dbt, replay workers, simulation, LLM tools, and deployment remain out of scope. GI-002B and GI-002C still need to add Retrosheet ZIP acquisition, MLB processing, league-scoped publication, and CLI support.

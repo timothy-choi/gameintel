@@ -4,37 +4,39 @@ GameIntel is a multi-sport research laboratory that turns authorized historical 
 
 ## Current status
 
-GI-001F: canonical models, NFL adapter mapping, raw data acquisition, in-memory processing, atomic curated publication, and a working CLI.
+GI-001F is complete. GI-002A adds baseball extension validation and Retrosheet play mapping. MLB acquisition, publication, and CLI support are not implemented yet.
 
 Present now:
 
 - Modular monolith package layout
-- Canonical Pydantic models for games, events, manifests, NFL extensions, and quarantine records
+- Canonical Pydantic models for games, events, manifests, NFL extensions, baseball extensions, and quarantine records
 - NFL adapter that maps source rows onto canonical events
+- Retrosheet adapter that maps synthetic MLB play rows onto canonical events
 - Raw nflverse download, local Parquet registration, immutable snapshots, and source manifests
 - In-memory row processing, duplicate classification, quarantine records, quality counts, and score reconciliation
 - Staged curated outputs, atomic snapshot publication, and season-specific current pointers
 - CLI commands for download, registration, ingestion, inspection, and verification
-- Synthetic NFL and non-NFL fixtures
+- Synthetic NFL, MLB, and non-NFL fixtures
 - Unit, contract, and CLI integration tests
 - GitHub Actions CI
-- Architecture notes, data-source assessment, ADRs, and the GI-001 specification
+- Architecture notes, data-source assessment, ADRs, and the GI-001 and GI-002 specifications
 
 Not implemented yet:
 
-- Second sport adapter
+- MLB ZIP acquisition, processing, reconciliation, publication, and CLI
 - PostgreSQL / FastAPI
 - Metrics, replay, simulation, ML, RAG, or agents
 - Live data, cloud deployment, or a web UI
 
 ## Architecture
 
-GameIntel is a modular monolith. Domain models stay independent of I/O. The NFL adapter maps source rows onto those models. Pipelines acquire, process, reconcile, and publish local files. The CLI calls those public pipeline APIs.
+GameIntel is a modular monolith. Domain models stay independent of I/O. Sport adapters map source rows onto those models. Pipelines acquire, process, reconcile, and publish local files. The CLI calls those public pipeline APIs.
 
 ```text
 src/gameintel/
   domain/          canonical contracts; no I/O
   adapters/nfl/    nflverse mapping onto canonical events
+  adapters/mlb/    Retrosheet mapping onto canonical events
   pipelines/       acquisition, processing, reconciliation, and publication
   cli.py           command-line interface
 ```
@@ -151,7 +153,7 @@ Readers follow `CURRENT.json`. Failed runs do not advance that pointer.
 
 ## Known limitations
 
-- GI-001 currently supports NFL only
+- NFL ingestion is implemented end to end; GI-002A maps MLB rows only
 - Local registration accepts Parquet, not CSV
 - Ingest uses already verified snapshots and does not download replacements
 - Publication assumes a single writer
@@ -168,10 +170,15 @@ Schedule data, when used for independent final-score labels, are maintained in L
 
 Raw source files stay in local `data/` directories and are not committed. See [docs/data_sources.md](docs/data_sources.md).
 
+Retrosheet mapping in GI-002A uses synthetic fixtures only. When Retrosheet data are used, the required notice is:
+
+> The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at "www.retrosheet.org".
+
 ## Documentation
 
 - [docs/architecture.md](docs/architecture.md)
 - [docs/data_sources.md](docs/data_sources.md)
 - [docs/adr/](docs/adr/)
 - [specs/GI-001.md](specs/GI-001.md)
+- [specs/GI-002.md](specs/GI-002.md)
 - [AGENTS.md](AGENTS.md)

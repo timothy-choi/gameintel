@@ -4,21 +4,22 @@ GameIntel is a modular monolith for multi-sport historical analytics. The bluepr
 
 ## Current scope
 
-GI-001F is approved: CLI, end-to-end integration testing, and continuous integration on top of the GI-001A/B/C/D/E contracts.
+GI-001A through GI-001F are complete. GI-002A is approved: `specs/GI-002.md`, `BaseballEventExtension`, the Retrosheet adapter, synthetic MLB fixtures, and mapping/contract tests.
 
 Allowed now:
 
 - `src/gameintel/domain/` Pydantic models and identity helpers
 - `src/gameintel/adapters/nfl/` source mapping
+- `src/gameintel/adapters/mlb/` Retrosheet mapping
 - `src/gameintel/pipelines/` download, hashing, raw snapshots, manifests, processing, quarantine records, reconciliation, staging, and atomic publication
 - `src/gameintel/cli.py` command-line entry points
 - Synthetic fixtures under `tests/fixtures/`
 - Unit, contract, and CLI integration tests
 - GitHub Actions CI for lint, type checks, and tests
 
-Do not implement database persistence or later-phase systems until those slices are approved.
+Do not implement GI-002B acquisition/processing/publication, GI-002C CLI/docs/CI, database persistence, or later-phase systems until those slices are approved.
 
-Do not add Kafka, Airflow, Redis, LangGraph, cloud infrastructure, FastAPI, PostgreSQL, dbt, live feeds, or a second sport adapter unless a new spec is approved.
+Do not add Kafka, Airflow, Redis, LangGraph, cloud infrastructure, FastAPI, PostgreSQL, dbt, live feeds, or another sport adapter unless a new spec is approved.
 
 ## Architecture boundaries
 

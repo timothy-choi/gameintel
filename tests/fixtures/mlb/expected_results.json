@@ -1,0 +1,48 @@
+{
+  "source": "synthetic_retrosheet_gamelogs",
+  "provenance_note": "Synthetic game-log-shaped labels. Real Retrosheet game logs share Retrosheet provenance with parsed plays and are a separate reconciliation product, not an independent data provider.",
+  "games": [
+    {
+      "external_game_id": "SYN20240401A0",
+      "home_score": 1,
+      "away_score": 2,
+      "status": "final"
+    },
+    {
+      "external_game_id": "SYN20240402B0",
+      "home_score": 4,
+      "away_score": 3,
+      "status": "final"
+    },
+    {
+      "external_game_id": "SYN20240403C0",
+      "home_score": 3,
+      "away_score": 4,
+      "status": "final"
+    },
+    {
+      "external_game_id": "SYN20240404D0",
+      "home_score": 5,
+      "away_score": 2,
+      "status": "final"
+    },
+    {
+      "external_game_id": "SYN20240704E1",
+      "home_score": 0,
+      "away_score": 0,
+      "status": "final"
+    },
+    {
+      "external_game_id": "SYN20240704E2",
+      "home_score": 0,
+      "away_score": 0,
+      "status": "final"
+    },
+    {
+      "external_game_id": "SYN20240405F0",
+      "home_score": 2,
+      "away_score": 0,
+      "status": "final"
+    }
+  ]
+}
