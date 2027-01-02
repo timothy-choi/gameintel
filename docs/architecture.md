@@ -2,7 +2,7 @@
 
 GameIntel starts as a modular monolith: one Python package, local files for GI-001, and later one API plus one database. Services, brokers, and cloud infrastructure are deferred until a working system justifies them.
 
-Phase 0 created the layout and contracts. GI-001A implements the canonical domain models. GI-001B implements NFL adapter mapping. GI-001C implements raw acquisition and source manifests. GI-001D implements in-memory processing, quarantine records, and score reconciliation. GI-001E implements staged publication, immutable season snapshots, and success checkpointing.
+Phase 0 created the layout and contracts. GI-001A implements the canonical domain models. GI-001B implements NFL adapter mapping. GI-001C implements raw acquisition and source manifests. GI-001D implements in-memory processing, quarantine records, and score reconciliation. GI-001E implements staged publication, immutable season snapshots, and success checkpointing. GI-001F implements the CLI, synthetic end-to-end tests, and CI.
 
 ## Current modules
 
@@ -11,9 +11,10 @@ src/gameintel/
   domain/          canonical contracts; no I/O
   adapters/nfl/    nflverse mapping onto canonical events
   pipelines/       acquisition, processing, quarantine records, reconciliation, and publication
+  cli.py           command-line interface over the public pipeline APIs
 ```
 
-`cli.py` is specified for GI-001 and is not present yet. Later modules, added only when their specs are approved: API, analytics, replay, simulation, applied ML, RAG/agents, dbt transforms, web UI, and infrastructure.
+Later modules, added only when their specs are approved: API, analytics, replay, simulation, applied ML, RAG/agents, dbt transforms, web UI, and infrastructure.
 
 ## Allowed dependencies
 
@@ -144,4 +145,4 @@ GI-001C stores immutable raw snapshots under checksum directories and publishes 
 
 ## Deferred components
 
-PostgreSQL, FastAPI, dbt, replay workers, simulation, LLM tools, CLI implementation, and deployment remain out of scope for GI-001E.
+PostgreSQL, FastAPI, dbt, replay workers, simulation, LLM tools, and deployment remain out of scope for GI-001F.

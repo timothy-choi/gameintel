@@ -217,3 +217,46 @@ Observed GI-001E full-season publication of those files:
 - Repeated equivalent ingestion reused the same snapshot and preserved original run provenance
 
 These counts describe the local files that were published. They do not claim that every nflverse season has been loaded, reconciled, or published.
+
+## GI-001F local CLI observation
+
+The following results were independently reproduced on 2027-01-01 by registering the same gitignored local files into an isolated temporary data directory and running the GI-001F CLI. They are observed local results, not universal performance guarantees.
+
+Environment:
+
+- Hardware: Apple M1, 8 cores, 8 GB memory
+- OS: macOS 14.5 arm64
+- Python: 3.13.5
+- Command runner: `uv run gameintel`
+
+Input files:
+
+- Play-by-play: 22,221,637 bytes, 49,492 rows
+- Schedules: 524,962 bytes, 7,548 rows
+
+Observed CLI timings, including `uv run` startup:
+
+- Play-by-play registration: 0.984 s
+- Schedules registration: 0.232 s
+- First ingest: 26.614 s
+- Inspect: 3.038 s
+- Verify: 2.657 s
+- Repeated equivalent ingest: 3.003 s
+- Total workflow: 36.529 s
+
+The CLI reports ingest as one command, so processing, reconciliation, and publication durations were not separately observable.
+
+Observed publication result:
+
+- Accepted events: 49,492
+- Quarantine records: 0
+- Reconciliation status: `passed`
+- Repeated ingest reused snapshot `e530f870719ba6d8c5e25d805927aadec65c829653abc9b2c9cb591c1553fa69`
+
+Observed output sizes from that local run. These byte counts are observed local measurements and may vary between runs:
+
+- `events.parquet`: 5,401,670 bytes
+- `quarantine.jsonl`: 0 bytes
+- `quality.json`: 13,138 bytes
+- `reconciliation.json`: 61,152 bytes
+- `output_manifest.json`: 1,873 bytes

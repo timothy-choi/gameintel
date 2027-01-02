@@ -13,6 +13,7 @@ from gameintel.pipelines.ingest import (
     PublishedSnapshot,
     ingest_nfl_snapshot,
     load_current_nfl_snapshot,
+    load_current_source_manifest,
 )
 from gameintel.pipelines.ingest_errors import IngestionError
 from gameintel.pipelines.process import (
@@ -46,6 +47,7 @@ __all__ = [
     "acquire_nflverse_schedules",
     "ingest_nfl_snapshot",
     "load_current_nfl_snapshot",
+    "load_current_source_manifest",
     "load_expected_results",
     "load_play_dataset",
     "process_nfl_plays",
