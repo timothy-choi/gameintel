@@ -1,4 +1,8 @@
-"""Source adapters. NFL mapping is implemented in GI-001B."""
+"""Source adapters. NFL mapping is implemented in GI-001B.
+
+Retrosheet/MLB mapping is implemented in GI-002A and imported from
+`gameintel.adapters.mlb` so NFL public names stay unchanged.
+"""
 
 from gameintel.adapters.nfl import (
     REQUIRED_COLUMNS,

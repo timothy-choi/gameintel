@@ -1,8 +1,8 @@
 # Data sources
 
-Phase 0 recorded candidate sources, license notes, and unverified items. GI-001C can download or register nflverse play-by-play and schedules into gitignored local storage. Automated tests still use synthetic data and mocked HTTP only. No live feed is authorized. No second-sport adapter is implemented.
+Phase 0 recorded candidate sources, license notes, and unverified items. GI-001C can download or register nflverse play-by-play and schedules into gitignored local storage. GI-002A maps synthetic Retrosheet-shaped MLB rows and does not download real Retrosheet archives. Automated tests still use synthetic data and mocked HTTP only. No live feed is authorized.
 
-Research date for the notes below: 2026-12-31. Recheck terms before any public demo.
+Research date for the notes below: 2026-12-31, with Retrosheet field documentation rechecked on 2027-01-01. Recheck terms before any public demo.
 
 ## NFL: nflverse play-by-play
 
@@ -73,7 +73,7 @@ A local 2024 file was downloaded during earlier exploratory work and remains git
 
 ## Second-sport evaluation
 
-Blueprint Phase 0 wants two authorized paths. Neither adapter is implemented yet. Both StatsBomb and Retrosheet were reviewed from official pages on 2026-12-31.
+Blueprint Phase 0 wants two authorized paths. GI-002 selected Retrosheet for MLB. StatsBomb remains unimplemented. Both sources were reviewed from official pages on 2026-12-31. Retrosheet field documentation was rechecked on 2027-01-01.
 
 ### StatsBomb Open Data
 
@@ -111,6 +111,9 @@ Unverified StatsBomb items:
 - Event files: https://www.retrosheet.org/game.htm
 - CSV downloads: https://www.retrosheet.org/downloads/csvdownloads.html
 - CSV overview: https://www.retrosheet.org/downloads/csvoverview.html
+- CSV contents: https://www.retrosheet.org/downloads/csvcontents.html
+- Parsed plays: https://www.retrosheet.org/downloads/plays.html
+- Game-log fields: https://www.retrosheet.org/gamelogs/glfields.txt
 - Event-file tools and field notes: https://www.retrosheet.org/datause.html
 - Required notice: https://www.retrosheet.org/notice.txt
 
@@ -134,18 +137,50 @@ Fit for GameIntel:
 
 - Clearer public-use terms than StatsBomb
 - Maps to `sport_id=baseball`, `league_id=mlb` for AL/NL files, with separate handling if Negro League or other competitions are included
-- Event files are a specialized format; CSV play files may be easier for a first adapter
-- Required notice text is not fully consistent across Retrosheet pages and must be copied from the notice the project chooses to follow
+- Parsed CSV play files are the approved GI-002 source
+- GI-002 follows the `notice.txt` wording
+
+Approved GI-002 sources, not downloaded in GI-002A:
+
+- Play-by-play: `https://www.retrosheet.org/downloads/plays/2024plays.zip`
+- Expected results: `https://www.retrosheet.org/gamelogs/gl2024.zip`
+
+Verified parsed-play fields used by GI-002A, from `plays.html` and `csvcontents.html`:
+
+- `gid` Game ID; `plays.html` lists it, while the `csvcontents.html` plays section starts at `event`
+- `pn` play number within a game
+- `inning`, `top_bot` (`0` top, `1` bottom), `vis_home` (`0` visiting batting, `1` home batting)
+- `batteam`, `pitteam`, `batter`, `pitcher`
+- `score_v` and `score_h` are scores at the start of the play
+- `runs` is total runs scored on the play
+- `balls`, `strikes`, and `count` (`??` if unknown) do not include the final pitch. Known counts are two-character strings such as `00` and `12`
+- `outs_pre` / `outs_post` and `br1_pre`/`br2_pre`/`br3_pre` plus post-play runner IDs
+- Plate-appearance outcome flags and non-PA flags such as `sb2`, `wp`, and `bk`
+- `event` is the raw event-file representation
+
+Game-log identity and scores, from `glfields.txt`, are reserved for GI-002B:
+
+- Field 1 date `yyyymmdd`
+- Field 2 game number: `0` single game, `1`/`2`/`3` for doubleheaders or tripleheaders
+- Fields 7 and 10-11 home team and visiting/home scores
+- Game IDs described in Retrosheet notes use `{home}{YYYY}{MM}{DD}{G}`
+
+Game logs and parsed plays share Retrosheet provenance. They are separate products, not independent data providers.
+
+Attribution to use:
+
+> The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at "www.retrosheet.org".
 
 Unverified Retrosheet items:
 
-- Which notice variant Retrosheet currently treats as authoritative
-- Whether CSV play files or raw event files are the better first GI sample
-- Completeness of 2024 or 2025 event coverage without downloading a season
+- Completeness of 2024 regular-season coverage without downloading the season files
+- Whether the real 2024 plays ZIP member includes `gid`
+- Upstream MLB rights beyond the Retrosheet notice
+- Public demo display of player names and event text
 
 ### Phase 0 recommendation
 
-Keep both candidates documented. Do not implement either adapter yet. If the next milestone needs a second sport with fewer public-demo restrictions, Retrosheet is the stronger rights candidate. If soccer remains the product priority, StatsBomb needs an explicit agreement review before any download.
+Keep both candidates documented. GI-002 implements Retrosheet mapping only in GI-002A. StatsBomb still needs an explicit agreement review before any download.
 
 ## Local inspection log
 

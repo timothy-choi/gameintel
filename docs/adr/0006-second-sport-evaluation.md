@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted for Phase 0.
+Accepted for Phase 0. GI-002 later selected Retrosheet; see `specs/GI-002.md`.
 
 ## Context
 
